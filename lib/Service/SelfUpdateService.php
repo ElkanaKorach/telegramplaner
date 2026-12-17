@@ -168,6 +168,10 @@ class SelfUpdateService {
 		if (!version_compare($latest['version'], $installed, '>')) {
 			return null;
 		}
+		// Erst melden, wenn das Paket am Release hängt (der Release-Workflow braucht ein paar Minuten)
+		if ($latest['package'] === null || $latest['checksumUrl'] === null) {
+			return null;
+		}
 		if ($this->config->getAppValue(Application::APP_ID, 'update_notified', '') === $latest['version']) {
 			return null;
 		}

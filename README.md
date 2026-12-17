@@ -274,11 +274,14 @@ Das Repository lässt sich mit `occ config:app:set telegramplaner update_repo --
 ### Neue Version veröffentlichen
 
 1. Version in `appinfo/info.xml` und `package.json` erhöhen, Abschnitt in `CHANGELOG.md` ergänzen.
-2. Committen, Tag setzen und pushen:
+2. Committen und pushen.
+3. Release anlegen, entweder auf github.com unter *Releases → Draft a new release* mit dem neuen Tag `v1.4.1` und *Publish release*, oder per git:
    ```bash
-   git tag v1.4.1 && git push origin main v1.4.1
+   git tag v1.4.1 && git push origin v1.4.1
    ```
-3. Der Workflow `.github/workflows/release.yml` baut die Oberfläche, packt `telegramplaner-1.4.1.tar.gz` mit Prüfsumme und veröffentlicht das Release mit den Hinweisen aus `CHANGELOG.md`. Ab dann bietet jede installierte App das Update an.
+4. Der Workflow `.github/workflows/release.yml` baut die Oberfläche, packt `telegramplaner-1.4.1.tar.gz` mit Prüfsumme und hängt beides an das Release (Versionshinweise aus `CHANGELOG.md`). Nach etwa zwei Minuten bietet jede installierte App das Update an.
+
+Passt der Tag nicht zur Version in `appinfo/info.xml`, bricht der Workflow ab und es entsteht kein Paket.
 
 ## Update von einer älteren Version
 

@@ -1,13 +1,20 @@
 name: Release
 
-# Ein Tag wie v1.4.1 baut das Installationspaket und veröffentlicht es als GitHub-Release.
-# Der Updater in der Nextcloud-Verwaltung holt sich genau dieses Paket samt Prüfsumme.
+# Ein Tag wie v1.4.1 (per git oder über „Draft a new release“ auf github.com) baut das
+# Installationspaket und hängt es samt Prüfsumme an das Release. Der Updater in der
+# Nextcloud-Verwaltung holt sich genau dieses Paket.
 on:
   push:
     tags: ['v*.*.*']
+  release:
+    types: [published]
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -53,8 +60,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "dist/telegramplaner-$VERSION.tar.gz" \
-            "dist/telegramplaner-$VERSION.tar.gz.sha256" \
-            --title "Telegram-Planer $VERSION" \
-            --notes-file notes.md
+          PKG="dist/telegramplaner-$VERSION.tar.gz"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            HAVE=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')
+            if echo "$HAVE" | grep -qx "telegramplaner-$VERSION.tar.gz" && echo "$HAVE" | grep -qx "telegramplaner-$VERSION.tar.gz.sha256"; then
+              echo "Das Release enthält bereits Paket und Prüfsumme."
+              exit 0
+            fi
+            gh release upload "$GITHUB_REF_NAME" "$PKG" "$PKG.sha256" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$PKG" "$PKG.sha256" \
+              --title "Telegram-Planer $VERSION" \
+              --notes-file notes.md
+          fi
