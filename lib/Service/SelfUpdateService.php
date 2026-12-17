@@ -194,7 +194,9 @@ class SelfUpdateService {
 	}
 
 	/**
-	 * App-Ordner und ob der Webserver ihn austauschen darf.
+	 * App-Ordner und ob der Webserver ihn austauschen darf. Nötig sind nur Schreibrechte im Ordner darüber
+	 * (apps bzw. custom_apps): Der alte App-Ordner wird dort nur umbenannt, der neue gehört dem Webserver.
+	 * So klappt das Update auch, wenn die App von Hand (z. B. per FileZilla als root) hochgeladen wurde.
 	 *
 	 * @return array{app: string, parent: string, problem: ?string}
 	 */
@@ -202,10 +204,10 @@ class SelfUpdateService {
 		$app = rtrim($this->appManager->getAppPath(Application::APP_ID), '/');
 		$parent = dirname($app);
 		$problem = null;
-		if (!is_writable($parent) || !is_writable($app)) {
+		if (!is_writable($parent)) {
 			$user = function_exists('posix_getpwuid') && function_exists('posix_geteuid') ? (posix_getpwuid(posix_geteuid())['name'] ?? 'www-data') : 'www-data';
-			$problem = 'Der Webserver darf den App-Ordner nicht ersetzen. Einmal als root ausführen: '
-				. 'chown ' . $user . ':' . $user . ' ' . $parent . ' && chown -R ' . $user . ':' . $user . ' ' . $app;
+			$problem = 'Der Webserver darf im Ordner ' . $parent . ' nichts anlegen. Einmal als root ausführen: '
+				. 'chown ' . $user . ':' . $user . ' ' . $parent;
 		}
 		return ['app' => $app, 'parent' => $parent, 'problem' => $problem];
 	}
@@ -252,10 +254,12 @@ class SelfUpdateService {
 			$newApp = $work . '/new/' . Application::APP_ID;
 			$this->validatePackage($newApp, $to);
 
-			// Ordner tauschen: beide liegen im selben Verzeichnis, rename ist atomar
-			$old = $work . '/old';
+			// Ordner tauschen. Der alte Ordner wird nur im selben Verzeichnis umbenannt (versteckt, Nextcloud
+			// übersieht Ordner mit Punkt) – dafür reichen Schreibrechte in apps, auch wenn er root gehört.
+			$this->purgeBackups($paths['parent']);
+			$old = $paths['parent'] . '/.' . Application::APP_ID . '-alt-' . preg_replace('/[^0-9.]/', '', $from) . '-' . bin2hex(random_bytes(3));
 			if (!@rename($paths['app'], $old)) {
-				throw new ValidationException('Der bisherige App-Ordner konnte nicht verschoben werden.');
+				throw new ValidationException('Der bisherige App-Ordner konnte nicht beiseitegelegt werden. Darf der Webserver im Ordner ' . $paths['parent'] . ' schreiben?');
 			}
 			if (!@rename($newApp, $paths['app'])) {
 				@rename($old, $paths['app']);
@@ -274,6 +278,11 @@ class SelfUpdateService {
 				throw new ValidationException('Die Datenbank-Anpassung für ' . $to . ' ist fehlgeschlagen; die Version ' . $from . ' ist wieder aktiv. Fehler: ' . $e->getMessage());
 			}
 
+			// Alte Fassung entfernen; gehört sie nicht dem Webserver, bleibt sie versteckt liegen
+			$this->removeTree($old);
+			if (file_exists($old)) {
+				$this->logger->info('Telegram-Planer: Die alte Fassung bleibt in ' . $old . ' liegen (gehört nicht dem Webserver) und kann gelöscht werden.', ['app' => Application::APP_ID]);
+			}
 			$this->config->setAppValue(Application::APP_ID, 'update_last', json_encode([
 				'from' => $from, 'to' => $to, 'at' => time(), 'by' => $userId,
 			]));
@@ -434,6 +443,15 @@ class SelfUpdateService {
 			@opcache_reset();
 		}
 		clearstatcache(true);
+	}
+
+	/**
+	 * Zurückgelassene alte Fassungen früherer Updates löschen, soweit der Webserver das darf.
+	 */
+	private function purgeBackups(string $parent): void {
+		foreach (glob($parent . '/.' . Application::APP_ID . '-alt-*', GLOB_ONLYDIR) ?: [] as $dir) {
+			$this->removeTree($dir);
+		}
 	}
 
 	private function removeTree(string $path): void {

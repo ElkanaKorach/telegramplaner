@@ -8,6 +8,7 @@
 - Verwaltung: Schnittstelle ein/aus, erlaubte Gruppen und Berechtigungen, HTTPS-Pflicht, längste Gültigkeit, Übersicht aller Zugänge und Notbremse.
 - Protokoll jeder Agenten-Anfrage (90 Tage), Bremse gegen das Ausprobieren von Schlüsseln, Benachrichtigung beim Einreichen.
 - Entwürfe von Agenten erscheinen unter „Alle Posts → Entwürfe“; im Post „Geprüft – aktivieren (und freigeben)“.
+- Update per Knopf braucht nur noch Schreibrechte im Ordner `apps` – es klappt jetzt auch, wenn die App von Hand (z. B. per FileZilla als root) hochgeladen wurde, ganz ohne Konsole.
 
 ## 1.4.0
 

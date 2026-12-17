@@ -14,6 +14,6 @@ mkdir "$STAGE/telegramplaner"
 tar --exclude=./node_modules --exclude=./.git --exclude=./.github --exclude=./dist \
 	--exclude='./js/*.map' --exclude='*.tar.gz' --exclude='*.sha256' -cf - . | tar -xf - -C "$STAGE/telegramplaner"
 NAME="telegramplaner-$VERSION.tar.gz"
-tar -C "$STAGE" --owner=0 --group=0 --numeric-owner --sort=name -czf "$OUT/$NAME" telegramplaner
+tar -C "$STAGE" --owner=0 --group=0 --numeric-owner --sort=name --mode='u+rwX,go+rX,go-w' -czf "$OUT/$NAME" telegramplaner
 ( cd "$OUT" && sha256sum "$NAME" > "$NAME.sha256" )
 echo "$OUT/$NAME"

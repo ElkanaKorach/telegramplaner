@@ -267,7 +267,7 @@ Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen be
 - **Auf x.y.z aktualisieren** lädt das Release-Paket, prüft die SHA-256-Prüfsumme, prüft App-ID, Version sowie die passenden Nextcloud- und PHP-Versionen, tauscht den App-Ordner aus und führt die Datenbank-Anpassungen aus – genauso wie Nextcloud es bei Apps aus dem App Store macht. Schlägt etwas fehl, wird die bisherige Version zurückgelegt.
 - Im Terminal: `sudo -u www-data php occ telegramplaner:update` (mit `--check` nur nachsehen).
 
-Der Webserver muss den App-Ordner und den Ordner darüber (`custom_apps` bzw. `apps`) beschreiben dürfen; das Installationsskript richtet das ein. Fehlt das Recht, nennt die Verwaltung den passenden `chown`-Befehl.
+Der Webserver muss im Ordner `apps` bzw. `custom_apps` schreiben dürfen – das verlangt Nextcloud ohnehin. Der App-Ordner selbst darf auch `root` gehören (etwa nach dem Hochladen per FileZilla): Die alte Fassung bleibt dann beim ersten Update als versteckter Ordner `.telegramplaner-alt-…` liegen und kann von Hand gelöscht werden. Fehlt das Recht, nennt die Verwaltung den passenden `chown`-Befehl.
 
 Das Repository lässt sich mit `occ config:app:set telegramplaner update_repo --value=besitzer/repo` ändern.
 
