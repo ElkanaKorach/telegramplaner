@@ -1,0 +1,307 @@
+# Telegram-Planer für Nextcloud
+
+Nextcloud-App, mit der Beiträge geplant und von einem Telegram-Bot automatisch in einen Kanal (oder eine Gruppe) gesendet werden.
+
+- **Einmalig** zu einem festen Datum und einer Uhrzeit
+- **Täglich**, jeden n-ten Tag
+- **Wöchentlich** an ausgewählten Wochentagen, auch jede 2./3. Woche
+- **Monatlich** am Tag X, am n-ten Wochentag (z. B. 1. Montag, letzter Freitag) oder am Monatsletzten
+- **Jährlich** an einem Datum oder Wochentag im gewählten Monat
+- **Mondphase**: Neumond, zunehmender Halbmond, Vollmond, abnehmender Halbmond, mit Tagesversatz (z. B. „1 Tag nach Neumond“)
+- **Uhrzeit** fest, relativ zu Sonnenaufgang/-untergang am eigenen Standort (z. B. „Freitag, 10 Min. vor Sonnenuntergang“) oder bei Mondphasen zum exakten astronomischen Zeitpunkt
+- Startdatum, Enddatum, Höchstzahl an Sendungen, Beschränkung auf bestimmte Monate, eigene Zeitzone je Post
+
+**Vers des Tages und Zufall:** Verslisten liefern einen „Vers des Tages“, „Vers der Woche“ oder Verse der Reihe nach; Zufallssammlungen liefern Bilder oder Texte aus einem Nextcloud-Ordner oder einer Liste. Fester Text und wechselnde Teile lassen sich in einem Post kombinieren (siehe Abschnitt 7).
+
+**Teamarbeit:** Kanäle lassen sich für Nextcloud-Gruppen oder einzelne Personen freigeben, ohne den Bot-Token weiterzugeben. Auf Wunsch gehen Posts erst nach einer Freigabe raus.
+
+Weitere Funktionen: Text mit Telegram-Formatierung und Live-Vorschau, Bilder/Videos/Audio/Dokumente direkt aus den Nextcloud-Dateien, Platzhalter, stumm senden, anpinnen, Weiterleiten verhindern, mehrere Bots und Kanäle, Zeitleiste „Demnächst“ mit Mondphasen und Sonnenuntergang, Versandverlauf, automatische Wiederholversuche, Nachholfenster, Benachrichtigung bei Fehlern.
+
+Voraussetzungen: Nextcloud 29–35, PHP 8.1 oder neuer, Hintergrundjobs im Modus **Cron**.
+
+---
+
+## 1. Installation
+
+### Variante A: direkt von GitHub (empfohlen)
+
+Als root auf dem Nextcloud-Server:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/ElkanaKorach/telegramplaner/main/scripts/install.sh)
+```
+
+Das Skript holt das neueste Release von GitHub, prüft die SHA-256-Prüfsumme, legt die App nach `custom_apps/` (sonst `apps/`), aktiviert sie, passt die Datenbank an und meldet fehlende PHP-Erweiterungen oder einen fehlenden Cronjob. Liegt Nextcloud nicht unter `/var/www/nextcloud`, den Pfad voranstellen: `NC=/pfad/zu/nextcloud bash <(curl …)`.
+
+Danach gibt es **Updates per Knopf** (siehe Abschnitt 14).
+
+### Variante B: Paket von Hand
+
+1. Unter [Releases](https://github.com/ElkanaKorach/telegramplaner/releases) `telegramplaner-<Version>.tar.gz` herunterladen.
+2. In den App-Ordner entpacken (meist `custom_apps/`, sonst `apps/`) und aktivieren:
+   ```bash
+   cd /var/www/nextcloud/custom_apps
+   sudo -u www-data tar xzf /pfad/zu/telegramplaner-<Version>.tar.gz
+   sudo -u www-data php /var/www/nextcloud/occ app:enable telegramplaner
+   ```
+
+Bei Nextcloud AIO liegt `custom_apps` im Container `nextcloud-aio-nextcloud` unter `/var/www/html/custom_apps`; `occ` heißt dort `php /var/www/html/occ`.
+
+### Variante C: aus dem Quellcode bauen
+
+```bash
+npm ci
+npm run build          # erzeugt js/telegramplaner-main.mjs, -admin.mjs und -files.mjs
+scripts/package.sh     # optional: Paket nach dist/ mit Prüfsumme
+```
+
+## 2. Hintergrundjobs (wichtig)
+
+Posts werden von einem Nextcloud-Hintergrundjob versendet. Damit das zuverlässig passiert:
+
+1. *Verwaltung → Grundeinstellungen → Hintergrund-Aufgaben* auf **Cron** stellen.
+2. System-Cronjob für den Webserver-Benutzer anlegen (`crontab -u www-data -e`):
+   ```cron
+   */5 * * * * php -f /var/www/nextcloud/cron.php
+   ```
+
+Posts gehen dann spätestens fünf Minuten nach dem geplanten Zeitpunkt raus. Für minutengenauen Versand zusätzlich:
+```cron
+* * * * * php /var/www/nextcloud/occ telegramplaner:dispatch > /dev/null
+```
+Doppelter Versand ist ausgeschlossen: Jeder Termin wird vor dem Senden in der Datenbank „beansprucht“, parallel laufende Prozesse überspringen ihn.
+
+Ab Version 1.3 laufen zwei weitere Hintergrundjobs: jede Minute die **Wartung** (Antworten aus Telegram abholen, Countdowns aktualisieren, kurzlebige Posts löschen, Umfragen schließen) und stündlich die **Pflege** (Sicherung, Prüfung vor dem Senden, täglich Kanal-Prüfung und Leeren des Papierkorbs). Wer den minutengenauen Cronjob oben nutzt, ergänzt am besten:
+```cron
+* * * * * php /var/www/nextcloud/occ telegramplaner:maintenance > /dev/null
+```
+
+## 3. Bot und Kanal einrichten
+
+1. In Telegram **@BotFather** öffnen, `/newbot` senden, Namen vergeben. Am Ende kommt der **Bot-Token** (`123456789:AA…`).
+2. Den Kanal öffnen → *Verwalten → Administratoren → Administrator hinzufügen* → den Bot suchen und hinzufügen.
+   Rechte: **Nachrichten senden**; zum Anpinnen zusätzlich **Nachrichten bearbeiten**.
+3. In der App unter **Kanäle → Kanal hinzufügen** Token und Kanal eintragen:
+   - öffentlicher Kanal: `@kanalname` oder `https://t.me/kanalname`
+   - privater Kanal: numerische ID, beginnt mit `-100…`. Sie steht in Telegram Web (web.telegram.org/a) nach dem Öffnen des Kanals in der Adresszeile.
+4. **Verbindung prüfen** zeigt Bot, Kanal und die Rechte des Bots. **Testnachricht** sendet eine kurze Probe.
+
+Der Token wird mit dem Nextcloud-Schlüssel verschlüsselt gespeichert und nie wieder an den Browser ausgeliefert.
+
+Für Gruppen mit Themen kann unter „Gruppe mit Themen“ die Themen-ID angegeben werden.
+
+## 4. Im Team arbeiten
+
+Kanäle gehören der Person, die sie angelegt hat (Eigentümer). Unter **Kanäle → Team** gibt der Eigentümer den Kanal für Gruppen oder Personen frei. Wer im Team ist, sieht den Kanal mit allen Posts, die gemeinsame Zeitleiste „Demnächst“ und den Verlauf. Der Bot-Token bleibt beim Eigentümer.
+
+| | Mitarbeit | Freigeben | Eigentümer |
+|---|:-:|:-:|:-:|
+| Posts des Kanals sehen, anlegen, bearbeiten, pausieren | ✓ | ✓ | ✓ |
+| Eigene Posts löschen | ✓ | ✓ | ✓ |
+| Posts anderer löschen | | ✓ | ✓ |
+| Posts freigeben oder ablehnen | | ✓ | ✓ |
+| Sofort senden | nur ohne Freigabepflicht | ✓ | ✓ |
+| Testnachricht senden | | ✓ | ✓ |
+| Token, Kanal-Einstellungen, Team, Löschen, Übertragen | | | ✓ |
+
+**Freigabe vor dem Senden** (Schalter in den Kanal-Einstellungen):
+- Neue Posts und Änderungen am Inhalt, an der Datei, an den Optionen oder am Zeitplan durch Personen mit „Mitarbeit“ warten auf Freigabe. Eine Titeländerung oder Pausieren braucht keine.
+- Personen mit „Freigeben“ bekommen eine Nextcloud-Benachrichtigung und finden alles unter **Zur Freigabe**. Beim Ablehnen ist eine Begründung Pflicht; die Autorin oder der Autor wird benachrichtigt.
+- Was zum Termin nicht freigegeben ist, wird nicht gesendet. Das steht im Verlauf, und alle Beteiligten werden benachrichtigt. Der nächste Termin bleibt geplant.
+- Änderungen durch Personen mit „Freigeben“ oder durch den Eigentümer gelten sofort als freigegeben.
+
+**Fehler beim Versand** melden sich bei der Autorin oder dem Autor, beim Eigentümer und bei allen mit „Freigeben“.
+
+**Dateien:** Eine angehängte Datei wird beim Senden aus den Nextcloud-Dateien der Person gelesen, die sie angehängt hat. Die anderen im Team müssen keinen Zugriff darauf haben.
+
+**Eigentum übertragen:** im Team-Dialog unter „Eigentum übertragen“ oder per `occ telegramplaner:transfer-channel <kanal-id> <benutzer> [--keep]`. Wird ein Benutzer gelöscht, gehen seine Kanäle mit Team automatisch an die nächste Person mit „Freigeben“ (sonst an ein anderes Teammitglied). Kanäle ohne Team werden mit ihren Posts gelöscht. Posts, die er in fremden Kanälen angelegt hat, bleiben beim Team.
+
+## 5. Standort für Sonnenzeiten
+
+Für Zeitpläne relativ zu Sonnenauf- oder -untergang braucht die App einen Ort. Es gilt der erste vorhandene:
+1. der Standort des Kanals (Kanal bearbeiten → „Standort für Sonnenzeiten“) – gilt für das ganze Team,
+2. der persönliche Standort der Person, die den Post angelegt hat (**Einstellungen → Standort**),
+3. der Standard-Standort unter *Verwaltung → Telegram-Planer*.
+
+Beispiel Ehringshausen: Breite `50.6047`, Länge `8.3828`.
+
+## 6. Platzhalter
+
+Im Text eines Posts werden beim Senden ersetzt (bezogen auf den Termin und die Zeitzone des Posts):
+
+| Platzhalter | Ergebnis |
+|---|---|
+| `{datum}` | 04.12.2026 |
+| `{datum_lang}` | Freitag, 4. Dezember 2026 |
+| `{wochentag}`, `{monat}`, `{jahr}` | Freitag, Dezember, 2026 |
+| `{uhrzeit}` | Uhrzeit des Termins |
+| `{sonnenaufgang}`, `{sonnenuntergang}` | am Termintag, z. B. 16:23 |
+| `{sonnenuntergang_morgen}` | Sonnenuntergang am Folgetag |
+| `{naechster_neumond}`, `{naechster_vollmond}` | Datum der nächsten Phase |
+| `{naechster_neumond_zeit}`, `{naechster_vollmond_zeit}` | mit Uhrzeit |
+| `{mondphase}` | z. B. „zunehmende Sichel“ |
+| `{nr}` | laufende Nummer der Sendung |
+| `{tage_bis:2027-04-01}` | Countdown in Tagen bis zu einem Datum |
+| `{vers}` | Vers aus der Versliste des Posts mit Stelle und Übersetzung |
+| `{vers_text}`, `{vers_stelle}`, `{vers_uebersetzung}` | nur Text, nur Stelle („Johannes 3,16“), nur Übersetzung |
+| `{vers:Joh 3,16}`, `{vers_text:Ps 23,1-3}` | fester Vers, unabhängig von der Versliste |
+| `{zufall}` | Text aus der Zufallssammlung des Posts |
+
+## 7. Sammlungen: Vers des Tages und Zufall
+
+Unter **Sammlungen** gibt es zwei Arten. Alle Benutzer der App können sie in ihren Posts verwenden; ändern können sie nur die Person, die sie angelegt hat, und Administratoren.
+
+**Verslisten**
+- Startlisten „Vers des Tages“ (366 Verse) und „Vers der Woche“ (52 Verse) mit einem Klick anlegen, oder eine eigene Liste füllen: Stelle eingeben (z. B. `1. Kor 13,4-7`), der Text wird nachgeschlagen.
+- Im Post unter **Bausteine** die Liste wählen und, welcher Vers dran ist:
+  - *Vers des Tages*: Nr. 1 am 1. Januar, Nr. 2 am 2. Januar … (Tag im Jahr)
+  - *Vers der Woche*: Nr. 1 in Kalenderwoche 1 …
+  - *Der Reihe nach*, *Zufällig ohne Wiederholung* (erst wenn alle dran waren, beginnt eine neue Runde), *Zufällig*
+- „Mischen“ verteilt die Verse neu auf Tage und Wochen.
+
+**Bibeltext**
+- Mitgeliefert ist die **Lutherbibel 1912** (gemeinfrei). Ihre Verszählung entspricht der Schlachter-Bibel (z. B. Psalm-Überschriften als Vers 1, Mal 3,20).
+- Die **Schlachter 2000** ist urheberrechtlich geschützt (© Genfer Bibelgesellschaft) und deshalb nicht enthalten. Eigene Texte daraus lassen sich je Vers eintragen oder importieren; in der Liste dann „Übersetzung eigener Texte: Schlachter 2000“ angeben. Für regelmäßiges Veröffentlichen in einem Kanal ist die Erlaubnis der Genfer Bibelgesellschaft nötig.
+- Import: Textdatei (TXT/CSV, UTF-8) aus den eigenen Dateien, eine Zeile pro Vers, `Stelle;Text`. Ohne Text wird Luther 1912 verwendet; vorhandene Stellen bekommen den neuen Text. Aus einer Tabelle: Spalte A Stelle, Spalte B Text, „CSV (Semikolon)“ speichern.
+  ```
+  Joh 3,16;Text aus deiner Bibelausgabe
+  Ps 23,1
+  ```
+- Export als CSV über das Menü der Liste.
+- Bei festen Versen (`{vers:…}`) hat ein eigener Text Vorrang: zuerst aus der Versliste des Posts, dann aus jeder anderen Liste, sonst Luther 1912.
+
+**Zufallssammlungen**
+- *Ordner*: Bilder, Videos und Textdateien in einem Nextcloud-Ordner. Bild und Textdatei mit gleichem Namen gehören zusammen (`garten.jpg` + `garten.txt`). Neue Dateien sind sofort dabei. Der Ordner wird aus den Dateien der Person gelesen, die die Sammlung angelegt hat.
+- *Liste*: kurze Texte, die direkt in der App geschrieben oder importiert werden (eine Zeile pro Text, `\n` für einen Zeilenumbruch).
+- Auswahl: *Zufällig ohne Wiederholung* (Standard), *Zufällig* oder *Der Reihe nach*. Auch „Jetzt senden“ zählt mit.
+- Ein Bild oder Video aus der Sammlung ersetzt die feste Datei des Posts; ein reiner Text-Eintrag lässt sie stehen.
+
+**Aufbau des Posts:** Stehen `{zufall}` bzw. `{vers}` nicht im Text, werden Zufallstext und Vers unter dem festen Text angehängt. Beispiel für einen wöchentlichen Gruß vor Schabbat:
+
+```
+<b>Schabbat Schalom!</b>
+{zufall}
+
+<blockquote>{vers}</blockquote>
+```
+
+Im Verlauf steht bei jeder Sendung, welcher Vers und welcher Eintrag gesendet wurden.
+
+## 8. Formatierung und Dateien
+
+- Mit eingeschalteter **Formatierung** wird Telegram-HTML verwendet: `<b>`, `<i>`, `<u>`, `<s>`, `<a href="…">`, `<code>`, `<pre>`, `<blockquote>`, `<tg-spoiler>`. Andere Zeichen wie `<` oder `&` werden automatisch maskiert. Die Werkzeugleiste setzt die Tags (Strg+B/I/U, Strg+K für Links).
+- Text: höchstens 4096 Zeichen. Mit Datei: bis 1024 Zeichen als Bildunterschrift, längerer Text wird als eigene Nachricht direkt nach der Datei gesendet.
+- Dateien kommen aus den eigenen Nextcloud-Dateien. Die App merkt sich die Datei-ID, Verschieben oder Umbenennen schadet also nicht.
+  Grenzen der Bot-API: Fotos 10 MB (größere werden als Datei gesendet), alles andere 50 MB. Mit einem eigenen `telegram-bot-api`-Server (Adresse in der Verwaltung eintragen) bis 2 GB.
+
+## 9. Verhalten im Fehlerfall
+
+- **Netzwerkfehler, Telegram überlastet (429/5xx):** neuer Versuch nach 1, 5, 15 … Minuten (Anzahl in der Verwaltung einstellbar).
+- **Dauerhafte Fehler** (z. B. Bot aus dem Kanal entfernt, Datei gelöscht): Eintrag im Verlauf, Nextcloud-Benachrichtigung (siehe „Im Team arbeiten“), der Post bleibt für den nächsten Termin aktiv.
+- **Server war aus:** Termine werden innerhalb des Nachholfensters (Standard 180 Min.) noch gesendet, ältere als „verpasst“ protokolliert.
+- „Jetzt senden“ sendet sofort, ohne den Zeitplan zu verändern, und zählt nicht zur Höchstzahl.
+
+## 10. Berechnungen
+
+- **Mondphasen** nach Jean Meeus, *Astronomical Algorithms*, Kap. 49 (geprüft gegen PyEphem über 2000–2040, Abweichung unter 30 Sekunden). Maßgeblich für „Tag der Mondphase“ ist der Kalendertag, an dem die Phase in der Zeitzone des Posts eintritt.
+- **Erste Mondsichel** nach dem Yallop-Kriterium (q-Wert) mit Mondposition nach Meeus Kap. 47; Klassen A–B gelten als mit bloßem Auge sichtbar. Wolken und Dunst bleiben unberücksichtigt.
+- **Sonnenauf- und -untergang** nach den NOAA-Formeln mit Standardhorizont −0,833° (geprüft gegen Astral, Abweichung unter 30 Sekunden in mittleren Breiten). Geht die Sonne an einem Tag nicht auf oder unter (Polargebiete), gilt die eingetragene feste Uhrzeit.
+- Sommer-/Winterzeit wird über die Zeitzone berücksichtigt. Liegt eine feste Uhrzeit in der Umstellungslücke (z. B. 02:30 am letzten Sonntag im März), wird eine Stunde später gesendet.
+
+## 11. occ-Befehle
+
+```bash
+php occ telegramplaner:dispatch        # fällige Posts sofort senden
+php occ telegramplaner:list            # alle Posts mit nächstem Termin
+php occ telegramplaner:list -u jonathan
+php occ telegramplaner:transfer-channel 3 anna --keep   # Kanal 3 an anna, bisheriger Eigentümer bleibt mit „Freigeben“
+php occ telegramplaner:maintenance     # Telegram-Antworten abholen, Countdowns, Löschen, Umfragen
+php occ telegramplaner:maintenance --hourly --daily   # zusätzlich Sicherung, Kanal-Prüfung, Papierkorb
+php occ telegramplaner:update --check  # neue Version auf GitHub?
+php occ telegramplaner:update          # auf die neueste Version aktualisieren
+```
+
+## 12. Verwaltung
+
+*Verwaltung → Telegram-Planer*:
+- Nachholfenster, Wiederholversuche, Aufbewahrung des Verlaufs
+- Standard-Standort für alle Benutzer
+- Adresse eines eigenen Bot-API-Servers
+- „Fällige Posts jetzt senden“
+- Updates aus GitHub (Abschnitt 14), Sicherung, Gesamtexport und -import
+
+Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen beschränken. Die Personensuche im Team-Dialog beachtet die Freigabe-Einstellungen von Nextcloud (z. B. „Nur mit Mitgliedern der eigenen Gruppen teilen“).
+
+## 13. Neu in Version 1.3
+
+**Telegram verbinden.** Unter *Einstellungen → Telegram-Benachrichtigungen* verbindet jede Person ihr Telegram-Konto mit dem Bot eines Kanals (Link öffnen, in Telegram „Starten“ tippen). Danach kommen Hinweise zu Freigaben, Kommentaren und Kanalproblemen auch als Telegram-Nachricht. Unter Freigabe-Anfragen stehen die Knöpfe **Freigeben** und **Ablehnen**; nach „Ablehnen“ fragt der Bot nach dem Grund. Die App holt die Antworten jede Minute selbst ab (`getUpdates`) – eine öffentliche Adresse oder ein Webhook ist nicht nötig. Ist für einen Bot ein Webhook eingerichtet, meldet die Kanal-Prüfung das.
+
+**Freigabe in Stufen.** Im Team-Dialog eines Kanals mit Freigabepflicht lassen sich bis zu fünf Stufen anlegen, z. B. „Inhaltliche Prüfung“ und „Vorstand“. In jede Stufe kommen Personen oder Gruppen mit der Rolle „Freigeben“. Der Eigentümer kann jede Stufe freigeben.
+
+**Kanal-Optionen** (Kanäle → Optionen):
+- *Fußzeile*: fester Abschluss mit Text und Knöpfen; im Post einzeln abschaltbar.
+- *Bibelstellen*: „Joh 3,16“ wird zum Link auf bibleserver.com (Übersetzung wählbar) oder auf eine eigene Adresse mit `{buch}`, `{kapitel}`, `{vers}`.
+- *Bilder und Anpinnen*: Wasserzeichen (am besten PNG mit Transparenz) auf jedes Foto und Versbild; beim Anpinnen den vorherigen von der App angepinnten Post lösen.
+- *Wertetabelle*: CSV-, Excel- oder OpenDocument-Datei mit Name in Spalte A und Wert in Spalte B; im Post `{wert:Spendenstand}`.
+- *Themenverzeichnis*: angepinnter Inhaltsverzeichnis-Post mit Links, der sich nach jedem Post mit Themen selbst aktualisiert.
+- *Kanal-Prüfung*: täglich Token, Admin-Rechte und Webhook; bei Problemen eine Benachrichtigung.
+- *Jahresarchiv*: alle gesendeten Posts eines Jahres als PDF (Emojis werden weggelassen).
+
+**Im Post-Editor:** Umfrage oder Quiz statt Nachricht; Knöpfe; Versbild aus einer Ordner-Sammlung mit Hintergründen; Reihe („Teil 3 von 8“, `{teil}`, `{vorheriger_teil}`); Themen; „Im Kanal löschen nach …“ (Telegram erlaubt Bots das Löschen nur innerhalb von 48 Stunden); „Bewährten Post wiederholen“; Countdown `{countdown:schabbat}`, `{countdown:2027-04-01 18:00}` oder `{countdown:ereignis}`, der sich im gesendeten Post laufend aktualisiert; Zeitplan „Nach einem Post“ für Folgeposts; „Vor dem Senden prüfen“ (Kanal, leere Platzhalter, Länge, Datei, tote Links, häufige Tippfehler); Kommentare; frühere Fassungen; Warnung, wenn jemand anderes den Post gerade geöffnet hat.
+
+**Weitere Platzhalter:** `{sonnenuntergang:Jerusalem}`, `{sonnenaufgang:Berlin}` (eigene Orte unter *Einstellungen → Orte*), `{sichel}`, `{tage_seit:2027-01-01}`, `{vers2}` (Doppelvers), `{vers_luecken}`, `{vers_anfang}` (Merkvers), `{ereignis…}`.
+
+**Sammlungen:** Startliste „Doppelvers“ (53 Paare aus Tanach und Neuem Testament), Modus „Merkvers“ (Montag/Dienstag vollständig, Mittwoch/Donnerstag mit Lücken, ab Freitag nur der Anfang), Versverlauf je Liste mit Sortierung „am längsten nicht gesendet“.
+
+**Neue Bereiche:** *Tagesvorschau* (Kanal an einem Tag als Chatverlauf), *Veranstaltungen* (Assistent für Erinnerungen), *Vorlagen* (Felder `[[Thema]]`, `[[Referent]]`, `[[Datum]]`), *Umfragen* (Ergebnisse, CSV, Ablage unter `Telegram-Planer/Umfragen`), *Papierkorb* (30 Tage). In *Alle Posts* gibt es „Aus Tabelle importieren“ für die Jahresplanung (Vorlage im Dialog). Der *Verlauf* ist im Volltext durchsuchbar, auch über die Nextcloud-Suche.
+
+**Nextcloud-Dateien:** Rechtsklick auf eine Datei → *Als Telegram-Post planen* öffnet einen neuen Post mit dieser Datei.
+
+**Verwaltung:** optionaler LanguageTool-Server für die Rechtschreibprüfung (der Text wird dorthin gesendet); automatische Sicherung als JSON in die Dateien eines Administrators; Gesamtexport und -import für einen Serverumzug. Für den Umzug den Export **mit Passwort** erstellen und beim Import „Posts zunächst pausieren“ anlassen, bis der alte Server abgeschaltet ist.
+
+## 14. Updates aus GitHub
+
+*Verwaltung → Telegram-Planer → Updates* zeigt die installierte und die neueste Version auf GitHub samt Versionshinweisen.
+
+- **Nach Updates suchen** fragt GitHub sofort ab; sonst sucht die App einmal täglich und benachrichtigt alle Administratoren einmal je neuer Version (abschaltbar).
+- **Auf x.y.z aktualisieren** lädt das Release-Paket, prüft die SHA-256-Prüfsumme, prüft App-ID, Version sowie die passenden Nextcloud- und PHP-Versionen, tauscht den App-Ordner aus und führt die Datenbank-Anpassungen aus – genauso wie Nextcloud es bei Apps aus dem App Store macht. Schlägt etwas fehl, wird die bisherige Version zurückgelegt.
+- Im Terminal: `sudo -u www-data php occ telegramplaner:update` (mit `--check` nur nachsehen).
+
+Der Webserver muss den App-Ordner und den Ordner darüber (`custom_apps` bzw. `apps`) beschreiben dürfen; das Installationsskript richtet das ein. Fehlt das Recht, nennt die Verwaltung den passenden `chown`-Befehl.
+
+Das Repository lässt sich mit `occ config:app:set telegramplaner update_repo --value=besitzer/repo` ändern.
+
+### Neue Version veröffentlichen
+
+1. Version in `appinfo/info.xml` und `package.json` erhöhen, Abschnitt in `CHANGELOG.md` ergänzen.
+2. Committen, Tag setzen und pushen:
+   ```bash
+   git tag v1.4.1 && git push origin main v1.4.1
+   ```
+3. Der Workflow `.github/workflows/release.yml` baut die Oberfläche, packt `telegramplaner-1.4.1.tar.gz` mit Prüfsumme und veröffentlicht das Release mit den Hinweisen aus `CHANGELOG.md`. Ab dann bietet jede installierte App das Update an.
+
+## Update von einer älteren Version
+
+Ab Version 1.4 per Knopf (Abschnitt 14). Ältere Installationen einmal mit dem Befehl aus Abschnitt 1 aktualisieren; Kanäle, Posts und Einstellungen bleiben erhalten. Version 1.2 legt die Tabellen `oc_tgp_collections` und `oc_tgp_items` an, Version 1.3 unter anderem `oc_tgp_comments`, `oc_tgp_versions`, `oc_tgp_trash`, `oc_tgp_polls`, `oc_tgp_events` und `oc_tgp_templates`.
+
+## Aufbau
+
+```
+appinfo/        info.xml, routes.php
+.github/        Release-Workflow (Paket mit Prüfsumme bei jedem Tag v*.*.*)
+scripts/        install.sh (Installation von GitHub), package.sh (Paket bauen)
+lib/
+  Schedule/     Zeitplan-Engine, Mondphasen, Sonnenzeiten (ohne Nextcloud-Abhängigkeiten)
+  Telegram/     Bot-API-Client, HTML-Bereinigung
+  Service/      Posts, Kanäle, Team-Rechte, Versand, Sammlungen und Bausteine, Benachrichtigungen, Platzhalter, Dateien, Einstellungen
+  Bible/        Bibelstellen lesen, mitgelieferter Text (Luther 1912)
+  Db/           Entities und Mapper (oc_tgp_*)
+  Controller/   JSON-Endpunkte
+  Vendor/       tFPDF (LGPL) für das Jahresarchiv
+data/           Luther 1912 (bible/), Startlisten (verses/), DejaVu-Schriften (fonts/)
+  BackgroundJob/ Versand (jede Minute geprüft), Bereinigung des Verlaufs
+src/            Oberfläche (Vue 3, @nextcloud/vue 9)
+js/             gebaute Oberfläche (nur im Release-Paket, nicht im Repository)
+```
+
+Lizenz: AGPL-3.0-or-later (siehe `LICENSE`). Mitgeliefert: Lutherbibel 1912 (gemeinfrei), DejaVu-Schriften (siehe `data/fonts/unifont/LICENSE-DejaVu.txt`), tFPDF 1.34 (LGPL).

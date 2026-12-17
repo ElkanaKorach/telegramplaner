@@ -1,0 +1,10 @@
+body.tp-legacy {
+	--border-radius-element: 8px;
+	--border-radius-small: 4px;
+	--border-radius-container: 12px;
+	--border-radius-container-large: 16px;
+	--border-width-input-focused: 2px;
+	--clickable-area-small: 24px;
+	--clickable-area-large: 48px;
+	--font-face-monospace: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}

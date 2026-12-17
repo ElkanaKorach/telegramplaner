@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>telegramplaner</id>
+	<name>Telegram-Planer</name>
+	<summary>Posts für Telegram-Kanäle planen – einmalig, wiederkehrend, nach Mondphasen oder Sonnenuntergang</summary>
+	<description><![CDATA[Mit dem **Telegram-Planer** planst du Beiträge, die ein Telegram-Bot automatisch in deinen Kanal oder deine Gruppe sendet.
+
+**Zeitpläne**
+- Einmalig zu einem festen Zeitpunkt
+- Täglich, wöchentlich (an ausgewählten Wochentagen), monatlich (z. B. am 1., am letzten Tag oder am 2. Dienstag), jährlich
+- Nach Mondphasen: Neumond, erste sichtbare Sichel (Prognose nach Yallop), zunehmender Halbmond, Vollmond, abnehmender Halbmond – mit Tagesversatz und auf Wunsch zum exakten Zeitpunkt
+- Folgeposts: Post B geht automatisch eine bestimmte Zeit nach Post A raus
+- Veranstaltungs-Assistent: aus einem Termin werden Erinnerungen „in einer Woche“, „morgen“, „heute“ und „gleich“
+- Jahresplanung: viele Posts auf einmal aus einer CSV-Tabelle
+- Uhrzeit fest oder relativ zu Sonnenaufgang/Sonnenuntergang am eingestellten Ort (z. B. „Freitag, 18 Minuten vor Sonnenuntergang“)
+- Start- und Enddatum, maximale Anzahl, Einschränkung auf bestimmte Monate
+
+**Beiträge**
+- Text mit Telegram-Formatierung (fett, kursiv, Links, Zitate, Spoiler …) und Live-Vorschau
+- Bilder, Videos, Audio und Dokumente direkt aus deinen Nextcloud-Dateien
+- Platzhalter wie {datum}, {sonnenuntergang} oder {naechster_neumond}
+- Stumm senden, Weiterleiten verhindern, Linkvorschau aus, Nachricht anpinnen (alter angepinnter Post wird gelöst)
+- Umfragen und Quiz mit Auswertung in Nextcloud, Knöpfe mit Links, Kanal-Fußzeile
+- Bibelstellen automatisch verlinken, Wasserzeichen auf Bildern, Versbilder aus Hintergrundbildern
+- Countdown, der sich im gesendeten Post selbst aktualisiert; Löschen kurzlebiger Posts nach einer eingestellten Zeit
+- Reihen mit „Teil 3 von 8“ und Link auf den vorherigen Teil, Themen mit sich selbst aktualisierendem Inhaltsverzeichnis
+- Werte aus einer Tabelle ({wert:Spendenstand}), Sonnenzeiten mehrerer Orte, Vorlagen mit Eingabefeldern
+- „Als Telegram-Post planen“ direkt im Kontextmenü der Nextcloud-Dateien
+
+**Vers des Tages und Zufall**
+- Verslisten für „Vers des Tages“, „Vers der Woche“ oder der Reihe nach, mit Startlisten und mitgeliefertem Text der Lutherbibel 1912
+- Eigene Bibeltexte (z. B. Schlachter 2000) eintragen oder als CSV importieren
+- Zufallssammlungen aus einem Nextcloud-Ordner (Bilder, Videos, Texte) oder einer Textliste, ohne Wiederholung
+- Fester Text und wechselnde Bausteine in einem Post kombinieren
+- Doppelvers (Tanach und Neues Testament), Merkvers mit Lückentext, Versverlauf je Liste
+
+**Teamarbeit**
+- Kanäle für Nextcloud-Gruppen oder einzelne Personen freigeben, ohne den Bot-Token weiterzugeben
+- Rollen „Mitarbeit“ und „Freigeben“, gemeinsame Zeitleiste und gemeinsamer Verlauf
+- Auf Wunsch Freigabe vor dem Senden, auch mehrstufig (z. B. erst inhaltliche Prüfung, dann Vorstand)
+- Benachrichtigungen und Freigabe per Knopf direkt in Telegram, Kommentare am Post
+- Warnung bei gleichzeitigem Bearbeiten, Änderungsverlauf und Papierkorb (30 Tage)
+
+**Betrieb**
+- Mehrere Bots und Kanäle, Bot-Token verschlüsselt gespeichert
+- Terminvorschau, Zeitleiste „Demnächst“, Tagesvorschau als Chatverlauf, durchsuchbarer Versandverlauf (auch in der Nextcloud-Suche)
+- Prüfung vor dem Senden: tote Links, leere Platzhalter, Tippfehler
+- Tägliche Kanal-Prüfung, Jahresarchiv als PDF, Sicherung in die Nextcloud-Dateien, Gesamtexport und -import
+- Update direkt aus GitHub mit einem Klick in der Verwaltung (oder `occ telegramplaner:update`)
+- Automatische Wiederholversuche, Nachholfenster für verpasste Termine, Benachrichtigung bei Fehlern
+
+Benötigt Nextcloud-Hintergrundjobs im Modus „Cron“.]]></description>
+	<version>1.4.0</version>
+	<licence>agpl</licence>
+	<author>Gemeinschaft NazarenerJuden e.V.</author>
+	<namespace>TelegramPlaner</namespace>
+	<category>social</category>
+	<category>tools</category>
+	<website>https://github.com/ElkanaKorach/telegramplaner</website>
+	<bugs>https://github.com/ElkanaKorach/telegramplaner/issues</bugs>
+	<repository type="git">https://github.com/ElkanaKorach/telegramplaner.git</repository>
+	<dependencies>
+		<php min-version="8.1"/>
+		<nextcloud min-version="29" max-version="35"/>
+	</dependencies>
+	<background-jobs>
+		<job>OCA\TelegramPlaner\BackgroundJob\DispatchJob</job>
+		<job>OCA\TelegramPlaner\BackgroundJob\CleanupJob</job>
+		<job>OCA\TelegramPlaner\BackgroundJob\MaintenanceJob</job>
+		<job>OCA\TelegramPlaner\BackgroundJob\HourlyJob</job>
+	</background-jobs>
+	<commands>
+		<command>OCA\TelegramPlaner\Command\Dispatch</command>
+		<command>OCA\TelegramPlaner\Command\ListPosts</command>
+		<command>OCA\TelegramPlaner\Command\TransferChannel</command>
+		<command>OCA\TelegramPlaner\Command\Maintenance</command>
+		<command>OCA\TelegramPlaner\Command\SelfUpdate</command>
+	</commands>
+	<settings>
+		<admin>OCA\TelegramPlaner\Settings\Admin</admin>
+		<admin-section>OCA\TelegramPlaner\Settings\AdminSection</admin-section>
+	</settings>
+	<navigations>
+		<navigation>
+			<name>Telegram-Planer</name>
+			<route>telegramplaner.page.index</route>
+			<icon>app.svg</icon>
+		</navigation>
+	</navigations>
+</info>

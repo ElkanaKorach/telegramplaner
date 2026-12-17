@@ -1,0 +1,6 @@
+node_modules/
+js/
+dist/
+*.tar.gz
+*.sha256
+.DS_Store
