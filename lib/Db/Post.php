@@ -203,6 +203,10 @@ class Post extends Entity implements JsonSerializable {
 		return is_array($decoded) ? $decoded : [];
 	}
 
+	public function getScheduleSummary(): string {
+		return $this->scheduleSummary;
+	}
+
 	public function setScheduleSummary(string $summary): void {
 		$this->scheduleSummary = $summary;
 	}
@@ -213,6 +217,9 @@ class Post extends Entity implements JsonSerializable {
 
 	public function getState(): string {
 		if (!$this->enabled) {
+			if ($this->option('agentDraft')) {
+				return $this->option('agentSubmitted') ? 'submitted' : 'draft';
+			}
 			return 'paused';
 		}
 		if ($this->nextRun === null) {

@@ -73,6 +73,10 @@ class Notifier implements INotifier {
 				$notification->setParsedSubject('„' . $title . '“ wurde nicht gesendet, weil er nicht freigegeben war');
 				$notification->setParsedMessage('Der nächste Termin bleibt geplant. Nach der Freigabe wird ab dann gesendet.');
 				break;
+			case 'agent_submitted':
+				$notification->setParsedSubject($by . ' hat „' . $title . '“ zur Prüfung eingereicht');
+				$notification->setParsedMessage('Kanal: ' . (string)($p['channel'] ?? '') . '. Der Entwurf wird erst gesendet, wenn ein Mensch ihn prüft und aktiviert.');
+				break;
 			case 'update_available':
 				$notification->setParsedSubject('Telegram-Planer ' . (string)($p['version'] ?? '') . ' ist verfügbar');
 				$notification->setParsedMessage('Installiert ist ' . (string)($p['installed'] ?? '') . '. In der Verwaltung unter „Telegram-Planer“ lässt sich die App mit einem Klick aktualisieren.');

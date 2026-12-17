@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.5.0
+
+- Agenten-Schnittstelle: Programme wie KI-Assistenten können Posts entwerfen, zur Prüfung einreichen, Dateien hochladen und – wenn ausdrücklich erlaubt – planen und senden. Beschreibung als OpenAPI 3.1.
+- Zugänge mit fein einstellbaren Berechtigungen (Lesen, Entwürfe, Einreichen, Dateien, Löschen, Direkt planen, Sofort senden), Kanälen, Ablaufdatum, IP-Liste sowie Anfragen- und Tageslimit; Schlüssel nur einmal sichtbar und nur als Prüfwert gespeichert; Anlegen und Ändern nur mit Passwortbestätigung.
+- Ein Agent kann nie mehr als die Person hinter ihm, ändert nur eigene Posts und gibt nie selbst frei: In Kanälen mit Freigabe wartet jeder Agenten-Post auf einen Menschen.
+- Verwaltung: Schnittstelle ein/aus, erlaubte Gruppen und Berechtigungen, HTTPS-Pflicht, längste Gültigkeit, Übersicht aller Zugänge und Notbremse.
+- Protokoll jeder Agenten-Anfrage (90 Tage), Bremse gegen das Ausprobieren von Schlüsseln, Benachrichtigung beim Einreichen.
+- Entwürfe von Agenten erscheinen unter „Alle Posts → Entwürfe“; im Post „Geprüft – aktivieren (und freigeben)“.
+
 ## 1.4.0
 
 - Updates direkt aus GitHub: In der Verwaltung unter „Telegram-Planer → Updates“ zeigt die App die neueste Version samt Hinweisen und aktualisiert sich mit einem Klick. Das Paket wird per SHA-256 geprüft, App-ID und passende Nextcloud- und PHP-Version werden kontrolliert; schlägt etwas fehl, bleibt die bisherige Version aktiv.

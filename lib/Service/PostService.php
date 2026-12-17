@@ -31,7 +31,9 @@ class PostService {
 		'silent', 'protect', 'disablePreview', 'pin', 'schedule', 'verseCollectionId', 'verseMode', 'poolCollectionId', 'poolMode',
 		'options', 'seriesId'];
 	/** Optionen, die nur die App selbst setzt */
-	private const SYSTEM_OPTIONS = ['repostOf', 'eventStage'];
+	private const SYSTEM_OPTIONS = ['repostOf', 'eventStage', 'agent', 'agentDraft', 'agentSubmitted'];
+	/** Kennzeichen eines Agenten-Entwurfs; fallen weg, sobald der Post aktiv ist */
+	private const DRAFT_OPTIONS = ['agentDraft', 'agentSubmitted'];
 
 	public function __construct(
 		private PostMapper $mapper,
@@ -52,6 +54,7 @@ class PostService {
 		private VersionService $versions,
 		private SeriesService $series,
 		private ActionService $actions,
+		private AgentContext $agentContext,
 	) {
 	}
 
@@ -176,9 +179,45 @@ class PostService {
 			$post->setRetryOccurrence(null);
 		}
 		$post->setEnabled($enabled);
+		if ($enabled) {
+			$this->clearDraftMarks($post);
+		}
 		$post->setUpdatedBy($userId);
 		$post->setUpdatedAt(time());
 		return $this->decorate($this->mapper->update($post), $userId);
+	}
+
+	/**
+	 * Optionen setzen, die nur die App selbst vergibt (z. B. Herkunft von einem Agenten). null entfernt.
+	 *
+	 * @throws NotFoundException
+	 */
+	public function setSystemOptions(int $id, array $values): Post {
+		try {
+			$post = $this->mapper->findById($id);
+		} catch (DoesNotExistException) {
+			throw new NotFoundException('Post nicht gefunden.');
+		}
+		$options = $post->getOptionsArray();
+		foreach ($values as $k => $v) {
+			if (!in_array($k, self::SYSTEM_OPTIONS, true)) {
+				continue;
+			}
+			if ($v === null) {
+				unset($options[$k]);
+			} else {
+				$options[$k] = $v;
+			}
+		}
+		$post->setOptionsArray($options);
+		return $this->mapper->update($post);
+	}
+
+	private function clearDraftMarks(Post $post): void {
+		$options = $post->getOptionsArray();
+		if (array_intersect_key($options, array_flip(self::DRAFT_OPTIONS)) !== []) {
+			$post->setOptionsArray(array_diff_key($options, array_flip(self::DRAFT_OPTIONS)));
+		}
 	}
 
 	/**
@@ -928,15 +967,22 @@ class PostService {
 
 	private function afterSave(Post $post, string $userId): void {
 		$channel = $this->channelOf($post);
+		$agent = $this->agentContext->active();
+		if ($agent && !$post->getEnabled()) {
+			// Entwürfe eines Agenten melden sich erst, wenn er sie einreicht
+			return;
+		}
 		if ($channel->getRequireApproval() && $post->getApproval() === Post::PENDING) {
 			$stage = $this->approvals->currentStage($post);
+			$name = $this->access->displayName($userId);
 			$this->notifications->notify(
 				$this->approvals->stageMembers($channel, $stage),
 				'approval_requested',
-				['by' => $this->access->displayName($userId), 'channel' => $channel->getName(),
+				['by' => $agent ? $this->agentContext->label($name) : $name, 'channel' => $channel->getName(),
 					'stage' => $this->approvals->stageCount($channel) > 1 ? $this->approvals->stageName($channel, $stage) : ''],
 				$post,
-				$userId,
+				// Arbeitet ein Agent, soll auch die Person hinter ihm Bescheid bekommen
+				$agent ? null : $userId,
 			);
 		} elseif ($post->getApproval() === Post::APPROVED) {
 			$this->notifications->dismiss('approval_requested', $post);
@@ -1097,6 +1143,9 @@ class PostService {
 		}
 		$enabled = array_key_exists('enabled', $data) ? (bool)$data['enabled'] : ($isNew ? true : (bool)$post->getEnabled());
 		$post->setEnabled($enabled);
+		if ($enabled) {
+			$this->clearDraftMarks($post);
+		}
 
 		$scheduleChanged = $isNew || $oldSchedule !== (string)$post->getSchedule() || $before !== $this->reviewSnapshot($post);
 		if ($scheduleChanged || ($enabled && !$wasEnabled) || ($post->getNextRun() !== null && $post->getNextRun() < time() && $post->getRetryCount() === 0)) {

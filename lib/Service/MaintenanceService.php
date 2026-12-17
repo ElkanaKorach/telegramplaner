@@ -24,6 +24,7 @@ class MaintenanceService {
 		private NotificationService $notifications,
 		private PostMapper $posts,
 		private SelfUpdateService $selfUpdate,
+		private AgentKeyService $agentKeys,
 		private IConfig $config,
 		private LoggerInterface $logger,
 	) {
@@ -62,6 +63,7 @@ class MaintenanceService {
 			$this->safe(fn () => $this->health->checkAll());
 			$this->safe(fn () => $this->versions->purge());
 			$this->safe(fn () => $this->selfUpdate->checkAndNotify());
+			$this->safe(fn () => $this->agentKeys->purge());
 		}
 		return $stats;
 	}

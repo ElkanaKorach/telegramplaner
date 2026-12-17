@@ -38,7 +38,7 @@
 					maxlength="255"
 					aria-label="Titel"
 					placeholder="Titel – nur für dich sichtbar">
-				<span v-if="post && approvalChannel && post.approval !== 'approved'"
+				<span v-if="post && approvalChannel && post.approval !== 'approved' && !isAgentDraft"
 					class="editor__approval"
 					:class="'editor__approval--' + post.approval">
 					{{ post.approval === 'pending' ? 'Wartet auf Freigabe' : 'Abgelehnt' }}
@@ -92,6 +92,25 @@
 				{{ byline }}
 			</p>
 
+			<NcNoteCard v-if="post && post.options && post.options.agent"
+				:type="post.state === 'draft' || post.state === 'submitted' ? 'warning' : 'info'"
+				:heading="agentHeading">
+				<template v-if="post.state === 'draft' || post.state === 'submitted'">
+					Ein Programm hat diesen Post im Namen von {{ post.authorName }} angelegt. Er wird erst gesendet,
+					wenn ein Mensch ihn prüft und aktiviert.
+					<template v-if="approvalChannel && !perms.approve">
+						Nach dem Aktivieren wartet er noch auf die Freigabe.
+					</template>
+					<div class="editor__agent-actions">
+						<NcButton variant="primary" :disabled="saving || reviewing" @click="activateDraft">
+							{{ approvalChannel && perms.approve ? 'Geprüft – aktivieren und freigeben' : 'Geprüft – aktivieren' }}
+						</NcButton>
+					</div>
+				</template>
+				<template v-else>
+					Angelegt von einem Programm im Namen von {{ post.authorName }}.
+				</template>
+			</NcNoteCard>
 			<NcNoteCard v-if="others.length" type="warning" heading="Wird gerade auch bearbeitet">
 				{{ othersText }} Speichert ihr beide, gewinnt nicht einfach die letzte Fassung: Wer zuerst speichert, kommt durch,
 				die andere Person wird gewarnt.
@@ -106,7 +125,7 @@
 				</div>
 			</NcNoteCard>
 
-			<NcNoteCard v-if="post && approvalChannel && post.approval === 'pending'"
+			<NcNoteCard v-if="post && approvalChannel && post.approval === 'pending' && !isAgentDraft"
 				type="warning"
 				:heading="pendingHeading">
 				<p>
@@ -906,6 +925,49 @@ const channelProblem = computed(() => {
 	return h && h.ok === false && h.problems?.length ? h.problems.join(' ') : ''
 })
 
+const agentHeading = computed(() => {
+	const name = post.value?.options?.agent?.name || ''
+	if (post.value?.state === 'submitted') {
+		return `Zur Prüfung eingereicht von Agent „${name}“`
+	}
+	if (post.value?.state === 'draft') {
+		return `Entwurf von Agent „${name}“`
+	}
+	return `Von Agent „${name}“`
+})
+
+const isAgentDraft = computed(() => post.value?.state === 'draft' || post.value?.state === 'submitted')
+
+/**
+ * Entwurf eines Agenten nach Prüfung aktivieren; wer im Kanal freigeben darf, gibt ihn dabei gleich frei.
+ */
+async function activateDraft() {
+	if (dirty.value) {
+		form.enabled = true
+		await save()
+		if (dirty.value || !post.value?.enabled) {
+			return
+		}
+	} else {
+		reviewing.value = true
+		try {
+			const saved = await api.setEnabled(post.value.id, true)
+			upsertPost(saved)
+			applyPost(saved)
+		} catch (e) {
+			showError(errorMessage(e))
+			reviewing.value = false
+			return
+		}
+		reviewing.value = false
+	}
+	if (approvalChannel.value && post.value?.approval === 'pending' && perms.value.approve) {
+		await approve()
+	} else {
+		showSuccess('Aktiviert')
+	}
+}
+
 const byline = computed(() => {
 	if (!post.value) {
 		return ''
@@ -1613,6 +1675,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.editor__agent-actions {
+	margin-top: 8px;
+}
 .editor__loading {
 	display: flex;
 	justify-content: center;

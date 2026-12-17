@@ -25,6 +25,7 @@ class ApprovalService {
 		private ShareMapper $shares,
 		private IGroupManager $groupManager,
 		private IUserManager $userManager,
+		private AgentContext $agentContext,
 	) {
 	}
 
@@ -96,6 +97,14 @@ class ApprovalService {
 		$this->store->delete(self::TABLE, ['post_id' => (int)$post->getId()]);
 		if (!$channel->getRequireApproval()) {
 			$this->setApproved($post, null);
+			return;
+		}
+		if ($this->agentContext->active()) {
+			// Ein Agent gibt nie frei – auch nicht, wenn die Person dahinter freigeben dürfte
+			$post->setApproval(Post::PENDING);
+			$post->setApprovalStage(0);
+			$post->setApprovedBy(null);
+			$post->setApprovedAt(null);
 			return;
 		}
 		if ($channel->getUserId() === $userId) {

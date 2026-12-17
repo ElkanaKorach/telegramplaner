@@ -85,6 +85,14 @@
 						<IconPoll :size="20" />
 					</template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem v-if="agentsAvailable"
+					name="Agenten"
+					:active="store.route.view === 'agents'"
+					@click="go('agents')">
+					<template #icon>
+						<IconRobot :size="20" />
+					</template>
+				</NcAppNavigationItem>
 			</template>
 			<template #footer>
 				<div class="tp-nav-footer">
@@ -136,6 +144,7 @@
 				<TemplatesView v-else-if="store.route.view === 'templates'" />
 				<TrashView v-else-if="store.route.view === 'trash'" />
 				<PollsView v-else-if="store.route.view === 'polls'" />
+				<AgentsView v-else-if="store.route.view === 'agents'" />
 			</template>
 		</NcAppContent>
 
@@ -166,11 +175,13 @@ import IconHistory from 'vue-material-design-icons/History.vue'
 import IconList from 'vue-material-design-icons/FormatListBulleted.vue'
 import IconPlus from 'vue-material-design-icons/Plus.vue'
 import IconPoll from 'vue-material-design-icons/Poll.vue'
+import IconRobot from 'vue-material-design-icons/RobotOutline.vue'
 import IconTemplate from 'vue-material-design-icons/FileDocumentEdit.vue'
 import IconTrash from 'vue-material-design-icons/TrashCanOutline.vue'
 
 import CronWarning from './components/CronWarning.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
+import AgentsView from './views/AgentsView.vue'
 import ChannelsView from './views/ChannelsView.vue'
 import CollectionEditor from './views/CollectionEditor.vue'
 import CollectionsView from './views/CollectionsView.vue'
@@ -184,10 +195,12 @@ import PostsView from './views/PostsView.vue'
 import TemplatesView from './views/TemplatesView.vue'
 import TrashView from './views/TrashView.vue'
 import UpcomingView from './views/UpcomingView.vue'
+import { loadState } from '@nextcloud/initial-state'
 import { errorMessage } from './api.js'
 import { canApproveIn, go, initRouter, loadAll, pendingForMe, store } from './store.js'
 
 const loadError = ref('')
+const agentsAvailable = loadState('telegramplaner', 'agents', false)
 
 const errorCount = computed(() => store.posts.filter(p => p.lastStatus === 'error').length)
 const isModerator = computed(() => store.channels.some(c => canApproveIn(c)))
@@ -208,6 +221,7 @@ const heading = computed(() => ({
 	templates: 'Vorlagen',
 	trash: 'Papierkorb',
 	polls: 'Umfragen',
+	agents: 'Agenten',
 }[store.route.view] || 'Telegram-Planer'))
 
 async function load() {

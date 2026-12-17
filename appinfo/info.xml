@@ -48,10 +48,11 @@
 - Prüfung vor dem Senden: tote Links, leere Platzhalter, Tippfehler
 - Tägliche Kanal-Prüfung, Jahresarchiv als PDF, Sicherung in die Nextcloud-Dateien, Gesamtexport und -import
 - Update direkt aus GitHub mit einem Klick in der Verwaltung (oder `occ telegramplaner:update`)
+- Schnittstelle für Agenten (z. B. KI-Assistenten) mit fein einstellbaren Berechtigungen – Entwürfe, Einreichen zur Prüfung, Planen – und mehrfach abgesichert
 - Automatische Wiederholversuche, Nachholfenster für verpasste Termine, Benachrichtigung bei Fehlern
 
 Benötigt Nextcloud-Hintergrundjobs im Modus „Cron“.]]></description>
-	<version>1.4.0</version>
+	<version>1.5.0</version>
 	<licence>agpl</licence>
 	<author>Gemeinschaft NazarenerJuden e.V.</author>
 	<namespace>TelegramPlaner</namespace>

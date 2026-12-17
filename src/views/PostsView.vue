@@ -93,13 +93,14 @@
 			</p>
 
 			<ul class="posts__list">
-				<li v-for="post in visible" :key="post.id" class="post-row" :class="{ 'post-row--off': post.state === 'paused' || post.state === 'done' }">
+				<li v-for="post in visible" :key="post.id" class="post-row" :class="{ 'post-row--off': ['paused', 'done', 'draft', 'submitted'].includes(post.state) }">
 					<button type="button" class="post-row__main" @click="go('edit', post.id)">
 						<span class="post-row__title">{{ post.title }}</span>
 						<span class="post-row__schedule">
 							<IconPoll v-if="post.options && post.options.kind === 'poll'" :size="16" title="Umfrage" />
 							<IconImage v-else-if="post.mediaPath" :size="16" />
 							<IconLink v-if="post.schedule && post.schedule.type === 'follow'" :size="16" title="Folgepost" />
+							<IconRobot v-if="post.options && post.options.agent" :size="16" title="Von einem Agenten" />
 							{{ post.scheduleSummary }}
 						</span>
 						<span v-if="post.options && post.options.topics && post.options.topics.length" class="post-row__topics">
@@ -114,7 +115,7 @@
 						</span>
 					</button>
 					<div class="post-row__when">
-						<span v-if="needsApproval(post) && post.approval !== 'approved'" class="approval-chip" :class="'approval-chip--' + post.approval">
+						<span v-if="needsApproval(post) && post.approval !== 'approved' && !isDraft(post)" class="approval-chip" :class="'approval-chip--' + post.approval">
 							{{ post.approval === 'pending' ? 'Wartet auf Freigabe' : 'Abgelehnt' }}
 						</span>
 						<StateChip v-else :state="post.state" />
@@ -207,6 +208,7 @@ import IconPlus from 'vue-material-design-icons/Plus.vue'
 import IconSend from 'vue-material-design-icons/Send.vue'
 
 import ImportDialog from '../components/ImportDialog.vue'
+import IconRobot from 'vue-material-design-icons/RobotOutline.vue'
 import StateChip from '../components/StateChip.vue'
 import { api, errorMessage } from '../api.js'
 import { channelById, channelName, currentUserId, go, removePost, store, timezone, upsertPost } from '../store.js'
@@ -226,20 +228,23 @@ const filters = [
 	{ id: 'mine', label: 'Von mir' },
 	{ id: 'scheduled', label: 'Geplant' },
 	{ id: 'approval', label: 'Wartet auf Freigabe' },
+	{ id: 'drafts', label: 'Entwürfe' },
 	{ id: 'paused', label: 'Pausiert' },
 	{ id: 'done', label: 'Abgeschlossen' },
 	{ id: 'error', label: 'Mit Fehler' },
 ]
 
 const needsApproval = (post) => !!channelById(post.channelId)?.requireApproval
+const isDraft = (post) => post.state === 'draft' || post.state === 'submitted'
 
 function matches(post, f) {
 	switch (f) {
 	case 'all': return true
 	case 'mine': return post.authorId === currentUserId
 	case 'error': return post.lastStatus === 'error'
-	case 'approval': return needsApproval(post) && post.approval !== 'approved'
+	case 'approval': return needsApproval(post) && post.approval !== 'approved' && !isDraft(post)
 	case 'scheduled': return post.state === 'scheduled' || post.state === 'retry'
+	case 'drafts': return post.state === 'draft' || post.state === 'submitted'
 	default: return post.state === f
 	}
 }
@@ -250,7 +255,7 @@ const counts = computed(() => Object.fromEntries(filters.map(f => [f.id, scoped.
 const visible = computed(() => {
 	if (props.review) {
 		return store.posts
-			.filter(p => p.approval === 'pending' && p.permissions?.approve)
+			.filter(p => p.approval === 'pending' && p.permissions?.approve && !isDraft(p))
 			.slice()
 			.sort((a, b) => (a.nextRun || Infinity) - (b.nextRun || Infinity))
 	}
@@ -271,6 +276,10 @@ const tzOf = (post) => post.schedule?.timezone || timezone()
 
 function byline(post) {
 	const channel = channelName(post.channelId)
+	const agent = post.options?.agent
+	if (agent) {
+		return `${channel}, von Agent „${agent.name}“ (für ${post.authorName})`
+	}
 	if (post.updatedBy && post.updatedBy !== post.authorId) {
 		return `${channel}, von ${post.authorName}, zuletzt geändert von ${post.updatedByName}`
 	}

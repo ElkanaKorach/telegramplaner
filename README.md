@@ -228,7 +228,7 @@ php occ telegramplaner:update          # auf die neueste Version aktualisieren
 - Standard-Standort für alle Benutzer
 - Adresse eines eigenen Bot-API-Servers
 - „Fällige Posts jetzt senden“
-- Updates aus GitHub (Abschnitt 14), Sicherung, Gesamtexport und -import
+- Updates aus GitHub (Abschnitt 14), Agenten-Schnittstelle (Abschnitt 15), Sicherung, Gesamtexport und -import
 
 Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen beschränken. Die Personensuche im Team-Dialog beachtet die Freigabe-Einstellungen von Nextcloud (z. B. „Nur mit Mitgliedern der eigenen Gruppen teilen“).
 
@@ -283,9 +283,64 @@ Das Repository lässt sich mit `occ config:app:set telegramplaner update_repo --
 
 Passt der Tag nicht zur Version in `appinfo/info.xml`, bricht der Workflow ab und es entsteht kein Paket.
 
+## 15. Agenten-Schnittstelle
+
+Programme wie KI-Assistenten („Agenten“) können über eine Schnittstelle im Telegram-Planer arbeiten: Posts entwerfen, zur Prüfung einreichen oder – wenn ausdrücklich erlaubt – selbst planen und senden.
+
+### Einschalten (Verwaltung)
+
+*Verwaltung → Telegram-Planer → Agenten-Schnittstelle*:
+
+- **Einschalten** (Standard: aus).
+- **Wer darf Agenten anlegen?** Gruppen auswählen; leer = nur Administratoren. Wer die Gruppe verlässt, dessen Agenten hören sofort auf zu arbeiten.
+- **Berechtigungen, die Agenten bekommen dürfen.** Was hier fehlt, verlieren auch bestehende Zugänge sofort (z. B. „Sofort senden“ für alle sperren).
+- **Nur über HTTPS** (empfohlen) und **längste Gültigkeit** eines Zugangs (Standard 365 Tage).
+- **Alle Agenten sofort sperren** – Notbremse, ohne Passwortabfrage.
+
+### Zugang anlegen
+
+Im Telegram-Planer unter *Agenten → Neuer Agent*: Name, Berechtigungen, Kanäle, Ablaufdatum; unter „Weitere Schutzmaßnahmen“ erlaubte IP-Adressen, Anfragen pro Minute, neue Posts pro Tag und der Ordner für Dateien. Zum Speichern fragt Nextcloud noch einmal nach dem Passwort. Der Schlüssel (`tgpa_…`) wird **nur einmal** angezeigt; gespeichert wird nur sein Prüfwert.
+
+| Berechtigung | Bedeutung |
+|---|---|
+| Lesen | Posts, Termine, Sammlungen und Verlauf der freigegebenen Kanäle ansehen |
+| Entwürfe anlegen | Posts als Entwurf anlegen und eigene Entwürfe ändern – ein Entwurf wird nie gesendet, bis ein Mensch ihn aktiviert |
+| Zur Prüfung einreichen | Kanal mit Freigabe: der Post wartet auf Freigabe. Sonst bleibt er Entwurf und die Verantwortlichen werden benachrichtigt |
+| Dateien hochladen | Bilder und Dateien in den eigenen Ordner des Agenten laden und anhängen (nur aus diesem Ordner) |
+| Eigene Posts löschen | Posts dieses Agenten in den Papierkorb legen |
+| Direkt planen *(ohne Prüfung)* | Posts gleich aktiv planen; in Kanälen ohne Freigabe werden sie ungeprüft gesendet |
+| Sofort senden *(ohne Prüfung)* | Eigene Posts sofort senden – nie, solange ein Post auf Freigabe wartet |
+
+### Was immer gilt
+
+- Ein Agent handelt im Namen der Person, der der Zugang gehört, und kann **nie mehr als sie** – verliert sie einen Kanal, verliert ihn auch der Agent.
+- Er arbeitet nur in den Kanälen seines Zugangs und ändert oder löscht **nur Posts, die er selbst angelegt hat**.
+- Er **gibt nie frei**: In Kanälen mit Freigabe wartet jeder Post eines Agenten auf einen Menschen – auch wenn die Person dahinter selbst freigeben dürfte. Ändert er einen freigegebenen Post, muss er erneut freigegeben werden.
+- Entwürfe sind unter *Alle Posts → Entwürfe* zu finden; im Post steht „Geprüft – aktivieren“ (bei Freigaberecht: „aktivieren und freigeben“).
+- Schutz: Schlüssel mit 256 Bit Zufall, nur als SHA-256 gespeichert; Ablaufdatum; IP-Liste; Anfragen- und Tageslimit; Nextcloud-Bremse gegen das Ausprobieren von Schlüsseln; HTTPS-Pflicht; Protokoll jeder Anfrage (90 Tage) mit IP-Adresse; Zugänge gelöschter Personen werden entfernt.
+
+### Für Entwickler
+
+Adresse: `https://<nextcloud>/index.php/apps/telegramplaner/api/agent/v1` – Beschreibung als OpenAPI 3.1 unter `…/openapi.json`. Anmeldung mit `Authorization: Bearer tgpa_…` (oder `X-Agent-Key`).
+
+```bash
+# Wer bin ich, was darf ich?
+curl -H "Authorization: Bearer $KEY" https://cloud.example.org/index.php/apps/telegramplaner/api/agent/v1/me
+
+# Entwurf anlegen
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"channelId": 1, "content": "<b>Schabbat Schalom</b>", "schedule": {"type": "weekly", "weekdays": [5], "time": "18:00"}}' \
+  https://cloud.example.org/index.php/apps/telegramplaner/api/agent/v1/posts
+
+# Zur Prüfung einreichen
+curl -X POST -H "Authorization: Bearer $KEY" https://cloud.example.org/index.php/apps/telegramplaner/api/agent/v1/posts/42/submit
+```
+
+Endpunkte: `GET /me`, `GET /channels`, `GET /collections`, `GET|POST /posts`, `GET|PUT|PATCH|DELETE /posts/{id}`, `POST /posts/{id}/submit`, `POST /posts/{id}/send`, `POST /preview`, `GET /upcoming`, `GET /log`, `POST /media`. Fehler kommen als `{"error": "code", "message": "…"}` mit passendem HTTP-Status (401, 403, 409, 422, 429).
+
 ## Update von einer älteren Version
 
-Ab Version 1.4 per Knopf (Abschnitt 14). Ältere Installationen einmal mit dem Befehl aus Abschnitt 1 aktualisieren; Kanäle, Posts und Einstellungen bleiben erhalten. Version 1.2 legt die Tabellen `oc_tgp_collections` und `oc_tgp_items` an, Version 1.3 unter anderem `oc_tgp_comments`, `oc_tgp_versions`, `oc_tgp_trash`, `oc_tgp_polls`, `oc_tgp_events` und `oc_tgp_templates`.
+Ab Version 1.4 per Knopf (Abschnitt 14). Ältere Installationen einmal mit dem Befehl aus Abschnitt 1 aktualisieren; Kanäle, Posts und Einstellungen bleiben erhalten. Version 1.2 legt die Tabellen `oc_tgp_collections` und `oc_tgp_items` an, Version 1.3 unter anderem `oc_tgp_comments`, `oc_tgp_versions`, `oc_tgp_trash`, `oc_tgp_polls`, `oc_tgp_events` und `oc_tgp_templates`, Version 1.5 `oc_tgp_agent_keys` und `oc_tgp_agent_log`.
 
 ## Aufbau
 

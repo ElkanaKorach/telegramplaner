@@ -80,6 +80,8 @@ export function todayIso(tz) {
 export const STATE_LABELS = {
 	scheduled: 'Geplant',
 	paused: 'Pausiert',
+	draft: 'Entwurf',
+	submitted: 'Eingereicht',
 	done: 'Abgeschlossen',
 	retry: 'Neuer Versuch geplant',
 }

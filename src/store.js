@@ -111,7 +111,8 @@ export function canApproveIn(channel) {
 
 /** Posts, die der Benutzer freigeben kann und die darauf warten. */
 export function pendingForMe() {
-	return store.posts.filter(p => p.approval === 'pending' && p.permissions?.approve)
+	// Entwürfe von Agenten zählen erst, wenn sie aktiviert sind
+	return store.posts.filter(p => p.approval === 'pending' && p.permissions?.approve && p.state !== 'draft' && p.state !== 'submitted')
 }
 
 export function channelName(id) {
@@ -140,7 +141,7 @@ function parse(pathname) {
 	if (m) {
 		return { view: 'event', id: m[1] === 'new' ? 'new' : Number(m[1]) }
 	}
-	m = rest.match(/^\/view\/(posts|channels|log|review|collections|day|events|templates|trash|polls)\/?$/)
+	m = rest.match(/^\/view\/(posts|channels|log|review|collections|day|events|templates|trash|polls|agents)\/?$/)
 	if (m) {
 		return { view: m[1], id: null }
 	}

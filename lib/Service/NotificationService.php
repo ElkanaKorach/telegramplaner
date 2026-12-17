@@ -162,6 +162,7 @@ class NotificationService {
 			'send_failed' => '⚠️ ' . $title . " konnte nicht gesendet werden:\n" . $e($p['error'] ?? ''),
 			'skipped_unapproved' => '⏭ ' . $title . ' wurde nicht gesendet, weil er nicht freigegeben war.',
 			'comment' => '💬 ' . $e($p['by'] ?? '') . ' zu ' . $title . ":\n" . $e($p['text'] ?? ''),
+			'agent_submitted' => '🤖 <b>Entwurf zur Prüfung</b>' . "\n" . $e($p['by'] ?? '') . ' hat ' . $title . ' eingereicht. Er wird erst gesendet, wenn ihn ein Mensch aktiviert.',
 			'precheck' => '🔎 Vor dem Senden von ' . $title . " ist etwas aufgefallen:\n" . $e($p['problems'] ?? ''),
 			'channel_problem' => '⚠️ Kanal „' . $e($p['channel'] ?? '') . "“: Es gibt ein Problem.\n" . $e($p['problems'] ?? ''),
 			'channel_ok' => '✅ Kanal „' . $e($p['channel'] ?? '') . '“ funktioniert wieder.',
@@ -174,7 +175,7 @@ class NotificationService {
 		if ($channel !== null && $subject !== 'channel_problem' && $subject !== 'channel_ok') {
 			$lines[] = '<i>Kanal: ' . $e($channel->getName()) . '</i>';
 		}
-		if ($subject === 'approval_requested' && $post !== null) {
+		if (($subject === 'approval_requested' || $subject === 'agent_submitted') && $post !== null) {
 			try {
 				[$when, $preview] = $this->preview($post);
 				if ($when !== '') {

@@ -39,6 +39,7 @@ class UserDeletedListener implements IEventListener {
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
 		private \OCA\TelegramPlaner\Db\Store $store,
+		private \OCA\TelegramPlaner\Service\AgentKeyService $agentKeys,
 	) {
 	}
 
@@ -52,6 +53,8 @@ class UserDeletedListener implements IEventListener {
 		foreach (['tgp_tg_links', 'tgp_places', 'tgp_editing'] as $table) {
 			$this->store->delete($table, ['user_id' => $uid]);
 		}
+		// Agenten-Zugänge handeln im Namen der Person und enden mit ihr
+		$this->agentKeys->deleteForUser($uid);
 
 		foreach ($this->channels->findAllForUser($uid) as $channel) {
 			$successor = $this->successor($channel->getId(), $uid);

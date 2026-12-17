@@ -1,6 +1,6 @@
 {
   "name": "telegramplaner",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Nextcloud-App zum Planen von Telegram-Posts",
   "license": "AGPL-3.0-or-later",
@@ -23,6 +23,7 @@
     "@nextcloud/files": "^4.1.1",
     "@nextcloud/initial-state": "^3.0.0",
     "@nextcloud/l10n": "^3.4.1",
+    "@nextcloud/password-confirmation": "^6.2.1",
     "@nextcloud/router": "^3.2.0",
     "@nextcloud/vue": "^9.14.1",
     "vue": "^3.5.46",

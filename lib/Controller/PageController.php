@@ -9,6 +9,7 @@ use OCA\TelegramPlaner\Bible\BibleService;
 use OCA\TelegramPlaner\Bible\RefLinker;
 use OCA\TelegramPlaner\Schedule\CrescentVisibility;
 use OCA\TelegramPlaner\Service\ActionService;
+use OCA\TelegramPlaner\Service\AgentKeyService;
 use OCA\TelegramPlaner\Service\BlockService;
 use OCA\TelegramPlaner\Service\ImageService;
 use OCA\TelegramPlaner\Service\PlaceholderService;
@@ -26,6 +27,7 @@ class PageController extends Controller {
 		IRequest $request,
 		private IInitialState $initialState,
 		private IGroupManager $groupManager,
+		private AgentKeyService $agentKeys,
 		private ?string $userId,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -45,6 +47,7 @@ class PageController extends Controller {
 			'bible' => BibleService::label(BibleService::DEFAULT),
 		]);
 		$this->initialState->provideInitialState('is-admin', $this->userId !== null && $this->groupManager->isAdmin($this->userId));
+		$this->initialState->provideInitialState('agents', $this->userId !== null && $this->agentKeys->mayUse($this->userId));
 		$this->initialState->provideInitialState('features', [
 			'translations' => RefLinker::TRANSLATIONS,
 			'imageFormats' => array_map(static fn ($f) => $f[2], ImageService::FORMATS),

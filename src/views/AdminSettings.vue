@@ -1,6 +1,7 @@
 <template>
 	<div class="tp-admin">
 		<UpdatePanel />
+		<AgentAdminPanel />
 		<NcSettingsSection name="Telegram-Planer"
 			description="Gilt für alle Benutzer, die die App verwenden.">
 			<NcNoteCard :type="state.cron.ok ? 'success' : 'warning'">
@@ -189,6 +190,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { loadState } from '@nextcloud/initial-state'
 import { api, blobErrorMessage, errorMessage, saveBlob } from '../api.js'
+import AgentAdminPanel from '../components/AgentAdminPanel.vue'
 import UpdatePanel from '../components/UpdatePanel.vue'
 
 const defaultApi = 'https://api.telegram.org'
