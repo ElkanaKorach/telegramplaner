@@ -200,6 +200,20 @@ Im Verlauf steht bei jeder Sendung, welcher Vers und welcher Eintrag gesendet wu
 - **Dauerhafte Fehler** (z. B. Bot aus dem Kanal entfernt, Datei gelöscht): Eintrag im Verlauf, Nextcloud-Benachrichtigung (siehe „Im Team arbeiten“), der Post bleibt für den nächsten Termin aktiv.
 - **Server war aus:** Termine werden innerhalb des Nachholfensters (Standard 180 Min.) noch gesendet, ältere als „verpasst“ protokolliert.
 - „Jetzt senden“ sendet sofort, ohne den Zeitplan zu verändern, und zählt nicht zur Höchstzahl.
+- **Ein einzelner fehlerhafter Post hält nie die anderen auf:** Er wird mit Fehlermeldung im Verlauf weitergeschoben (lässt sich sein Termin nicht berechnen, wird er angehalten), alle übrigen gehen pünktlich hinaus.
+- **Harter Abbruch** (z. B. PHP-Arbeitsspeicher voll, Server-Neustart mitten im Versand): Der Versand-Job und die Versandsperre werden sofort bzw. spätestens nach 15 Minuten wieder freigegeben – sonst würde Nextcloud den Job erst nach 12 Stunden erneut starten. Der betroffene Post bekommt einen Verlaufseintrag und eine Benachrichtigung.
+- **Zu große Bilder für Wasserzeichen:** Reicht der Arbeitsspeicher nicht, wird das Bild ohne Wasserzeichen gesendet (mit Hinweis), statt den Versand abzubrechen.
+
+### Es wird nicht gesendet – was tun?
+
+*Verwaltung → Telegram-Planer → Versand* zeigt, ob Cron läuft, wann der Versand-Job zuletzt lief, ob er hängt und wie viele Posts überfällig sind. „Reparieren“ gibt einen hängenden Job frei bzw. legt einen fehlenden neu an. Im Terminal:
+
+```bash
+sudo -u www-data php occ telegramplaner:diagnose           # Zustand und fällige Posts
+sudo -u www-data php occ telegramplaner:diagnose --repair  # hängenden Versand freigeben
+```
+
+Häufige Ursachen außerhalb der App: Hintergrundjobs stehen auf „AJAX“ statt „Cron“, der System-Cronjob fehlt nach einem Server-Umzug, oder nach dem Hochladen einer neuen Version per FTP wurde das Update in Nextcloud noch nicht ausgeführt (dann laufen *alle* Hintergrundjobs nicht, bis man die Nextcloud-Seite einmal als Administrator öffnet und „Update starten“ klickt).
 
 ## 10. Berechnungen
 
@@ -212,6 +226,7 @@ Im Verlauf steht bei jeder Sendung, welcher Vers und welcher Eintrag gesendet wu
 
 ```bash
 php occ telegramplaner:dispatch        # fällige Posts sofort senden
+php occ telegramplaner:diagnose        # warum wird nicht gesendet? (--repair gibt Hängendes frei)
 php occ telegramplaner:list            # alle Posts mit nächstem Termin
 php occ telegramplaner:list -u jonathan
 php occ telegramplaner:transfer-channel 3 anna --keep   # Kanal 3 an anna, bisheriger Eigentümer bleibt mit „Freigeben“
@@ -227,7 +242,7 @@ php occ telegramplaner:update          # auf die neueste Version aktualisieren
 - Nachholfenster, Wiederholversuche, Aufbewahrung des Verlaufs
 - Standard-Standort für alle Benutzer
 - Adresse eines eigenen Bot-API-Servers
-- „Fällige Posts jetzt senden“
+- Versand: Zustand prüfen, „Reparieren“, „Fällige Posts jetzt senden“
 - Updates aus GitHub (Abschnitt 14), Agenten-Schnittstelle (Abschnitt 15), Sicherung, Gesamtexport und -import
 
 Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen beschränken. Die Personensuche im Team-Dialog beachtet die Freigabe-Einstellungen von Nextcloud (z. B. „Nur mit Mitgliedern der eigenen Gruppen teilen“).

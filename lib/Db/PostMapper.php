@@ -103,6 +103,22 @@ class PostMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * Aktive Posts, deren Termin schon vor $before lag und die trotzdem noch nicht gesendet sind.
+	 */
+	public function countOverdue(int $before): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*', 'cnt'))
+			->from($this->getTableName())
+			->where($qb->expr()->isNotNull('next_run'))
+			->andWhere($qb->expr()->lte('next_run', $qb->createNamedParameter($before, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('enabled', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)));
+		$result = $qb->executeQuery();
+		$count = (int)$result->fetchOne();
+		$result->closeCursor();
+		return $count;
+	}
+
 	public function countByChannel(int $channelId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('*', 'cnt'))

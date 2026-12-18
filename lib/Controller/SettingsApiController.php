@@ -8,6 +8,7 @@ use OCA\TelegramPlaner\Schedule\CivilDate;
 use OCA\TelegramPlaner\Schedule\Location;
 use OCA\TelegramPlaner\Schedule\MoonPhases;
 use OCA\TelegramPlaner\Schedule\SunTimes;
+use OCA\TelegramPlaner\Service\DispatchHealth;
 use OCA\TelegramPlaner\Service\DispatchService;
 use OCA\TelegramPlaner\Service\SettingsService;
 use OCA\TelegramPlaner\Service\ValidationException;
@@ -23,6 +24,7 @@ class SettingsApiController extends ApiController {
 		?string $userId,
 		private SettingsService $settings,
 		private DispatchService $dispatcher,
+		private DispatchHealth $health,
 	) {
 		parent::__construct($request, $logger, $userId);
 	}
@@ -64,7 +66,25 @@ class SettingsApiController extends ApiController {
 
 	/** Nur für Administratoren: fällige Posts sofort senden. */
 	public function dispatchNow(): JSONResponse {
-		return $this->handle(fn () => $this->dispatcher->runDue());
+		return $this->handle(function () {
+			$stats = $this->dispatcher->runDue();
+			$stats['health'] = $this->health->status();
+			return $stats;
+		});
+	}
+
+	/** Nur für Administratoren: Zustand des Versands. */
+	public function dispatchHealth(): JSONResponse {
+		return $this->handle(fn () => $this->health->status());
+	}
+
+	/** Nur für Administratoren: hängenden Versand freigeben. */
+	public function dispatchRepair(): JSONResponse {
+		return $this->handle(function () {
+			$done = $this->health->repair();
+			$this->health->clearCrash();
+			return ['done' => $done, 'health' => $this->health->status()];
+		});
 	}
 
 	private function withAstro(array $settings): array {

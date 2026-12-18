@@ -26,7 +26,7 @@ class DispatchJob extends TimedJob {
 	}
 
 	protected function run($argument): void {
-		$stats = $this->dispatcher->runDue();
+		$stats = $this->dispatcher->runDue(null, $this);
 		if ($stats['sent'] + $stats['failed'] + $stats['retry'] + $stats['skipped'] > 0) {
 			$this->logger->info(sprintf(
 				'Telegram-Planer: %d gesendet, %d fehlgeschlagen, %d erneut geplant, %d verpasst',

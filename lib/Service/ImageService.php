@@ -245,6 +245,15 @@ class ImageService {
 		if ($info[0] * $info[1] > self::MAX_PIXELS) {
 			throw new ValidationException('Das Bild ist zu groß für die Bearbeitung (höchstens 30 Megapixel).');
 		}
+		// GD braucht je Bildpunkt etwa 5 Byte, beim Bearbeiten entsteht oft eine zweite Fassung.
+		// Reicht der Arbeitsspeicher nicht, würde PHP hart abbrechen – lieber vorher ablehnen.
+		$free = self::freeMemory();
+		if ($free !== null && $info[0] * $info[1] * 10 + 16 * 1024 * 1024 > $free) {
+			throw new ValidationException(sprintf(
+				'Für die Bearbeitung dieses Bildes (%d × %d) reicht der Arbeitsspeicher nicht (memory_limit %s).',
+				$info[0], $info[1], (string)ini_get('memory_limit')
+			));
+		}
 		$img = @imagecreatefromstring($data);
 		if ($img === false) {
 			throw new ValidationException('Das Bild konnte nicht geöffnet werden.');
@@ -254,6 +263,28 @@ class ImageService {
 		}
 		imagesavealpha($img, true);
 		return $img;
+	}
+
+	/**
+	 * Noch verfügbarer Arbeitsspeicher in Byte, null = unbegrenzt.
+	 */
+	public static function freeMemory(): ?int {
+		$limit = trim((string)ini_get('memory_limit'));
+		if ($limit === '' || $limit === '-1') {
+			return null;
+		}
+		$unit = strtolower(substr($limit, -1));
+		$bytes = (int)$limit;
+		$bytes *= match ($unit) {
+			'g' => 1024 ** 3,
+			'm' => 1024 ** 2,
+			'k' => 1024,
+			default => 1,
+		};
+		if ($bytes <= 0) {
+			return null;
+		}
+		return max(0, $bytes - memory_get_usage(true));
 	}
 
 	/** Verkleinerte JPEG-Fassung, z. B. für das PDF-Archiv. */

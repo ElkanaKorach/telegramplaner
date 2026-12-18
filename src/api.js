@@ -119,6 +119,8 @@ export const api = {
 	sunPreview: (latitude, longitude) => axios.post(base('/settings/sun'), { latitude, longitude }).then(r => r.data),
 	saveAdmin: (data) => axios.put(base('/admin/settings'), data).then(r => r.data),
 	dispatchNow: () => axios.post(base('/admin/dispatch')).then(r => r.data),
+	dispatchHealth: () => axios.get(base('/admin/dispatch/health')).then(r => r.data),
+	dispatchRepair: () => axios.post(base('/admin/dispatch/repair')).then(r => r.data),
 	exportAll: (data) => axios.post(base('/admin/export'), { ...data, save: true }).then(r => r.data),
 	exportDownload: (data) => axios.post(base('/admin/export'), { ...data, save: false }, { responseType: 'blob' }),
 	importAll: (data) => axios.post(base('/admin/import'), data).then(r => r.data),

@@ -1,13 +1,10 @@
 <template>
 	<div class="tp-admin">
+		<DispatchPanel />
 		<UpdatePanel />
 		<AgentAdminPanel />
 		<NcSettingsSection name="Telegram-Planer"
 			description="Gilt für alle Benutzer, die die App verwenden.">
-			<NcNoteCard :type="state.cron.ok ? 'success' : 'warning'">
-				{{ state.cron.message }}
-			</NcNoteCard>
-
 			<div class="tp-admin__grid">
 				<NcTextField v-model="form.catchupMinutes"
 					type="number"
@@ -59,9 +56,6 @@
 			<div class="tp-admin__actions">
 				<NcButton variant="primary" :disabled="saving" @click="save">
 					Speichern
-				</NcButton>
-				<NcButton :disabled="dispatching" @click="dispatch">
-					Fällige Posts jetzt senden
 				</NcButton>
 			</div>
 		</NcSettingsSection>
@@ -191,6 +185,7 @@ import { getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs
 import { loadState } from '@nextcloud/initial-state'
 import { api, blobErrorMessage, errorMessage, saveBlob } from '../api.js'
 import AgentAdminPanel from '../components/AgentAdminPanel.vue'
+import DispatchPanel from '../components/DispatchPanel.vue'
 import UpdatePanel from '../components/UpdatePanel.vue'
 
 const defaultApi = 'https://api.telegram.org'
@@ -213,7 +208,6 @@ function toForm(s) {
 
 const form = reactive(toForm(state))
 const saving = ref(false)
-const dispatching = ref(false)
 
 async function save() {
 	saving.value = true
@@ -386,22 +380,6 @@ async function doImport() {
 		showError(errorMessage(e))
 	} finally {
 		importing.value = false
-	}
-}
-
-async function dispatch() {
-	dispatching.value = true
-	try {
-		const r = await api.dispatchNow()
-		if (r.locked) {
-			showSuccess('Ein Versand läuft gerade bereits.')
-		} else {
-			showSuccess(`Gesendet: ${r.sent}, fehlgeschlagen: ${r.failed}, neu geplant: ${r.retry}, verpasst: ${r.skipped}`)
-		}
-	} catch (e) {
-		showError(errorMessage(e))
-	} finally {
-		dispatching.value = false
 	}
 }
 </script>

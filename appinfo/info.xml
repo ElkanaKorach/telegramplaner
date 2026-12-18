@@ -52,7 +52,7 @@
 - Automatische Wiederholversuche, Nachholfenster für verpasste Termine, Benachrichtigung bei Fehlern
 
 Benötigt Nextcloud-Hintergrundjobs im Modus „Cron“.]]></description>
-	<version>1.5.0</version>
+	<version>1.5.1</version>
 	<licence>agpl</licence>
 	<author>Gemeinschaft NazarenerJuden e.V.</author>
 	<namespace>TelegramPlaner</namespace>
@@ -70,9 +70,11 @@ Benötigt Nextcloud-Hintergrundjobs im Modus „Cron“.]]></description>
 		<job>OCA\TelegramPlaner\BackgroundJob\CleanupJob</job>
 		<job>OCA\TelegramPlaner\BackgroundJob\MaintenanceJob</job>
 		<job>OCA\TelegramPlaner\BackgroundJob\HourlyJob</job>
+		<job>OCA\TelegramPlaner\BackgroundJob\WatchdogJob</job>
 	</background-jobs>
 	<commands>
 		<command>OCA\TelegramPlaner\Command\Dispatch</command>
+		<command>OCA\TelegramPlaner\Command\Diagnose</command>
 		<command>OCA\TelegramPlaner\Command\ListPosts</command>
 		<command>OCA\TelegramPlaner\Command\TransferChannel</command>
 		<command>OCA\TelegramPlaner\Command\Maintenance</command>

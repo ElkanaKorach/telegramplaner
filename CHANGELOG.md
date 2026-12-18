@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.5.1
+
+- Behoben: Ein einzelner Post, dessen Termin sich nicht berechnen ließ oder bei dem ein unerwarteter Fehler auftrat, konnte den gesamten Versand blockieren – jede Minute brach der Lauf an ihm ab, und alle späteren Posts blieben liegen, ohne Eintrag im Verlauf. Jetzt wird jeder Post für sich abgesichert und der fehlerhafte mit Meldung weitergeschoben bzw. angehalten.
+- Behoben: Brach ein Versandlauf hart ab (z. B. Arbeitsspeicher voll), startete Nextcloud den Versand-Job erst nach 12 Stunden wieder, und die Versandsperre blieb eine Stunde belegt. Jetzt wird beides sofort freigegeben; ein neuer Wächter-Job prüft das zusätzlich alle 5 Minuten.
+- Behoben: Fehler nach dem eigentlichen Senden (Verlauf, Folgeaufgaben) wurden als „Senden fehlgeschlagen“ gemeldet, obwohl die Nachricht in Telegram war.
+- Wasserzeichen: Reicht der Arbeitsspeicher für ein großes Bild nicht, wird es ohne Wasserzeichen gesendet statt abzustürzen.
+- Neu: *Verwaltung → Telegram-Planer → Versand* mit Zustand (Cron, letzter Lauf, überfällige Posts, letzter Abbruch) und „Reparieren“; dazu `occ telegramplaner:diagnose [--repair]`.
+
 ## 1.5.0
 
 - Agenten-Schnittstelle: Programme wie KI-Assistenten können Posts entwerfen, zur Prüfung einreichen, Dateien hochladen und – wenn ausdrücklich erlaubt – planen und senden. Beschreibung als OpenAPI 3.1.

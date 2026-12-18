@@ -146,5 +146,7 @@ return [
 		['name' => 'settings_api#sunPreview', 'url' => '/api/settings/sun', 'verb' => 'POST'],
 		['name' => 'settings_api#updateAdmin', 'url' => '/api/admin/settings', 'verb' => 'PUT'],
 		['name' => 'settings_api#dispatchNow', 'url' => '/api/admin/dispatch', 'verb' => 'POST'],
+		['name' => 'settings_api#dispatchHealth', 'url' => '/api/admin/dispatch/health', 'verb' => 'GET'],
+		['name' => 'settings_api#dispatchRepair', 'url' => '/api/admin/dispatch/repair', 'verb' => 'POST'],
 	],
 ];
