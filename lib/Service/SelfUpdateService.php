@@ -163,7 +163,13 @@ class SelfUpdateService {
 		if (!$this->autoCheck()) {
 			return null;
 		}
-		$latest = $this->check();
+		try {
+			$latest = $this->check();
+		} catch (ValidationException $e) {
+			// Kein Release, GitHub nicht erreichbar oder Grenze erreicht: morgen wieder, ohne Fehlermeldung im Protokoll
+			$this->logger->debug('Telegram-Planer: Update-Prüfung übersprungen: ' . $e->getMessage(), ['app' => Application::APP_ID]);
+			return null;
+		}
 		$installed = $this->installedVersion();
 		if (!version_compare($latest['version'], $installed, '>')) {
 			return null;
