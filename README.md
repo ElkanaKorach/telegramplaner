@@ -213,7 +213,7 @@ sudo -u www-data php occ telegramplaner:diagnose           # Zustand und fällig
 sudo -u www-data php occ telegramplaner:diagnose --repair  # hängenden Versand freigeben
 ```
 
-Häufige Ursachen außerhalb der App: Hintergrundjobs stehen auf „AJAX“ statt „Cron“, der System-Cronjob fehlt nach einem Server-Umzug, oder nach dem Hochladen einer neuen Version per FTP wurde das Update in Nextcloud noch nicht ausgeführt (dann laufen *alle* Hintergrundjobs nicht, bis man die Nextcloud-Seite einmal als Administrator öffnet und „Update starten“ klickt).
+Häufige Ursachen außerhalb der App: Der Cron-Eintrag übergibt `cron.php` ein Argument – etwa `php -f cron.php /dev/null 2>&1` statt `php -f cron.php > /dev/null 2>&1`. Seit Nextcloud 30 gilt jedes Argument als Job-Name, dann läuft *kein* Hintergrundjob mehr, obwohl Nextcloud „Cron lief vor 5 Minuten“ anzeigt (der Abschnitt *Versand* erkennt das). Außerdem: Hintergrundjobs stehen auf „AJAX“ statt „Cron“, der System-Cronjob fehlt nach einem Server-Umzug, oder nach dem Hochladen einer neuen Version per FTP wurde das Update in Nextcloud noch nicht ausgeführt (dann laufen *alle* Hintergrundjobs nicht, bis man die Nextcloud-Seite einmal als Administrator öffnet und „Update starten“ klickt).
 
 ## 10. Berechnungen
 

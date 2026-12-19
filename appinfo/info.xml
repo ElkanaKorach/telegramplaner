@@ -52,7 +52,7 @@
 - Automatische Wiederholversuche, Nachholfenster für verpasste Termine, Benachrichtigung bei Fehlern
 
 Benötigt Nextcloud-Hintergrundjobs im Modus „Cron“.]]></description>
-	<version>1.5.1</version>
+	<version>1.5.2</version>
 	<licence>agpl</licence>
 	<author>Gemeinschaft NazarenerJuden e.V.</author>
 	<namespace>TelegramPlaner</namespace>

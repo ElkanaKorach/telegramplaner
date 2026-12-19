@@ -12,7 +12,9 @@ use OCA\TelegramPlaner\Db\Post;
 use OCA\TelegramPlaner\Db\PostMapper;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\IJobList;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IConfig;
+use OCP\IDBConnection;
 use OCP\Lock\ILockingProvider;
 use Psr\Log\LoggerInterface;
 
@@ -46,6 +48,7 @@ class DispatchHealth {
 		private NotificationService $notifications,
 		private SettingsService $settings,
 		private ILockingProvider $locking,
+		private IDBConnection $db,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -226,14 +229,23 @@ class DispatchHealth {
 		}
 
 		$problems = [];
+		$idle = null;
 		if (!$cron['ok']) {
 			$problems[] = $cron['message'];
+		} elseif ($cron['mode'] === 'cron' && ($idle = $this->cronIdleSince($now)) !== null) {
+			$problems[] = sprintf(
+				'Cron läuft, führt aber keine Hintergrundjobs aus – der letzte Job irgendeiner App lief %s. '
+				. 'Häufigste Ursache seit Nextcloud 30: Im Cron-Eintrag steht etwas hinter „cron.php“, '
+				. 'etwa „cron.php /dev/null“ ohne „>“. Nextcloud hält das für den Namen eines Jobs und führt nur diesen aus. '
+				. 'Richtig: „php -f /var/www/nextcloud/cron.php > /dev/null 2>&1“ (z. B. in /etc/cron.d/nextcloud oder „crontab -u www-data -e“).',
+				$idle === 0 ? 'noch nie' : $this->ago($idle)
+			);
 		}
 		if ($job === null) {
 			$problems[] = 'Der Versand-Job fehlt in Nextcloud. „Reparieren“ legt ihn neu an.';
 		} elseif ($stuck) {
 			$problems[] = sprintf('Der Versand-Job gilt seit %s als „läuft noch“ – ein Lauf wurde abgebrochen. Nextcloud würde ihn erst nach 12 Stunden wieder starten. „Reparieren“ gibt ihn sofort frei.', $this->ago($reservedAt));
-		} elseif ($cron['ok'] && $lastRun > 0 && $lastRun < $now - 15 * 60) {
+		} elseif ($cron['ok'] && $idle === null && $lastRun > 0 && $lastRun < $now - 15 * 60) {
 			$problems[] = sprintf('Der Versand-Job lief zuletzt %s, obwohl Cron läuft. Vermutlich halten andere Hintergrundjobs ihn auf.', $this->ago($lastRun));
 		}
 		if ($lockStuck) {
@@ -266,6 +278,32 @@ class DispatchHealth {
 			'repairable' => $job === null || $stuck || $lockStuck,
 			'checkedAt' => $now,
 		];
+	}
+
+	/**
+	 * Läuft Cron, ohne Jobs auszuführen? Liefert den Zeitpunkt des letzten Jobs (0 = nie) oder null, wenn alles läuft.
+	 * Nextcloud selbst merkt das nicht: Es meldet nur, wann cron.php zuletzt gestartet wurde.
+	 */
+	private function cronIdleSince(int $now): ?int {
+		try {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select($qb->func()->max('last_run'))->from('jobs');
+			$result = $qb->executeQuery();
+			$last = (int)$result->fetchOne();
+			$result->closeCursor();
+			$qb = $this->db->getQueryBuilder();
+			$qb->select($qb->func()->count('*'))
+				->from('jobs')
+				->where($qb->expr()->lte('last_checked', $qb->createNamedParameter($now - 3600, IQueryBuilder::PARAM_INT)))
+				->andWhere($qb->expr()->eq('reserved_at', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
+			$result = $qb->executeQuery();
+			$waiting = (int)$result->fetchOne();
+			$result->closeCursor();
+		} catch (\Throwable) {
+			return null;
+		}
+		// Viele Jobs seit über einer Stunde nicht mehr angefasst und keiner lief in der letzten Stunde
+		return ($last < $now - 3600 && $waiting > 0) ? $last : null;
 	}
 
 	/**

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.5.2
+
+- Neu: *Versand* erkennt, wenn Cron zwar läuft, aber keine Hintergrundjobs ausführt. Häufigste Ursache seit Nextcloud 30: Im Cron-Eintrag steht etwas hinter `cron.php` (z. B. `cron.php /dev/null` ohne `>`). Nextcloud 30 liest das als Namen eines Jobs und führt nur diesen aus – meldet aber trotzdem „Cron lief vor wenigen Minuten“.
+
 ## 1.5.1
 
 - Behoben: Ein einzelner Post, dessen Termin sich nicht berechnen ließ oder bei dem ein unerwarteter Fehler auftrat, konnte den gesamten Versand blockieren – jede Minute brach der Lauf an ihm ab, und alle späteren Posts blieben liegen, ohne Eintrag im Verlauf. Jetzt wird jeder Post für sich abgesichert und der fehlerhafte mit Meldung weitergeschoben bzw. angehalten.
