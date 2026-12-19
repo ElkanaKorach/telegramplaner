@@ -558,6 +558,7 @@
 							:buttons="textPreview.buttons"
 							:poll="isPoll ? textPreview.poll || pollFallback : null"
 							:channel-name="channelOption ? channelOption.label : ''"
+							:channel-id="channelOption ? channelOption.id : null"
 							:time-label="previewTime"
 							:silent="form.silent"
 							:pin="form.pin"
@@ -1739,19 +1740,22 @@ onBeforeUnmount(() => {
 	visibility: hidden;
 }
 .editor__approval {
-	padding: 1px 8px;
+	display: inline-flex;
+	align-items: center;
+	padding: 0 9px;
+	min-height: 22px;
 	border-radius: var(--border-radius-pill, 999px);
-	font-size: 0.85em;
-	line-height: 1.6;
+	font-size: 0.82em;
+	font-weight: 600;
 	white-space: nowrap;
 }
 .editor__approval--pending {
-	background: var(--color-warning);
-	color: var(--color-warning-text, #000);
+	background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+	color: var(--color-warning-text, var(--color-main-text));
 }
 .editor__approval--rejected {
-	background: var(--color-error);
-	color: var(--color-error-text, #fff);
+	background: color-mix(in srgb, var(--color-error) 14%, transparent);
+	color: var(--color-error-text, var(--color-error));
 }
 .editor__grid {
 	display: grid;
@@ -2028,7 +2032,7 @@ onBeforeUnmount(() => {
 .stages__item--done .stages__mark {
 	border-color: var(--color-success);
 	background: var(--color-success);
-	color: var(--color-success-text, #fff);
+	color: #fff;
 }
 .stages__item--now .stages__mark {
 	border-color: var(--color-warning);

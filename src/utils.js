@@ -143,3 +143,91 @@ export function formatBytes(bytes) {
 	}
 	return (bytes / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB'
 }
+
+// ---- Darstellung -----------------------------------------------------------
+
+/**
+ * Feste Farbe je Kanal, damit Kanäle überall auf einen Blick unterscheidbar sind.
+ * Die Töne sind gedämpft und in hellem wie dunklem Design lesbar.
+ */
+const CHANNEL_HUES = ['#2f7f86', '#5965c9', '#b07b16', '#b8456a', '#4f8a2f', '#8858bf', '#a8603a', '#4d6f8a']
+
+export function channelColor(id) {
+	if (id === null || id === undefined) {
+		return 'var(--color-text-maxcontrast)'
+	}
+	const n = Math.abs(Number(id)) || 0
+	return CHANNEL_HUES[n % CHANNEL_HUES.length]
+}
+
+/** Anfangsbuchstabe eines Kanalnamens, Emojis und Satzzeichen übersprungen. */
+export function initialOf(name) {
+	const m = (name || '').match(/[\p{L}\p{N}]/u)
+	return m ? m[0].toUpperCase() : '#'
+}
+
+/**
+ * Termin in Worten: „Heute, 14:00“, „Morgen, 09:30“, „Fr., 25. Dez., 16:26“.
+ */
+export function fmtWhen(ts, tz) {
+	if (!ts) {
+		return '–'
+	}
+	const key = dayKey(ts, tz)
+	const now = Date.now() / 1000
+	const time = fmtTime(ts, tz)
+	if (key === dayKey(now, tz)) {
+		return `Heute, ${time}`
+	}
+	if (key === dayKey(now + 86400, tz)) {
+		return `Morgen, ${time}`
+	}
+	if (key === dayKey(now - 86400, tz)) {
+		return `Gestern, ${time}`
+	}
+	return fmtDateTimeShort(ts, tz)
+}
+
+/** Kurz und relativ: „in 3 Std.“, „vor 13 Std.“, „in 6 Tagen“. */
+export function fmtIn(ts) {
+	if (!ts) {
+		return ''
+	}
+	const diff = ts - Date.now() / 1000
+	const abs = Math.abs(diff)
+	const past = diff < 0
+	let text
+	if (abs < 90) {
+		return past ? 'gerade eben' : 'gleich'
+	} else if (abs < 3600) {
+		text = `${Math.round(abs / 60)} Min.`
+	} else if (abs < 86400) {
+		text = `${Math.round(abs / 3600)} Std.`
+	} else {
+		const days = Math.round(abs / 86400)
+		text = days === 1 ? '1 Tag' : `${days} Tagen`
+	}
+	return past ? `vor ${text}` : `in ${text}`
+}
+
+/** Fällig, aber nicht gesendet (Toleranz für den nächsten Cron-Lauf). */
+export function isOverdue(post, graceSeconds = 10 * 60) {
+	return !!post && post.enabled && !!post.nextRun
+		&& (post.state === 'scheduled' || post.state === 'retry')
+		&& post.nextRun < Date.now() / 1000 - graceSeconds
+}
+
+/** Klartext-Auszug aus dem Post-Text (HTML und Platzhalter entfernt). */
+export function excerpt(content, max = 180) {
+	const text = (content || '')
+		.replace(/<br\s*\/?>/gi, ' ')
+		.replace(/<[^>]+>/g, '')
+		.replace(/&nbsp;/g, ' ')
+		.replace(/&amp;/g, '&')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/\s+/g, ' ')
+		.trim()
+	return text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text
+}

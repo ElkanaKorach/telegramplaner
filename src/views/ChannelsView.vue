@@ -14,7 +14,7 @@
 
 		<ul v-if="store.channels.length" class="channels__list">
 			<li v-for="c in store.channels" :key="c.id" class="channel">
-				<span class="channel__avatar" aria-hidden="true">{{ c.name.charAt(0).toUpperCase() }}</span>
+				<span class="channel__avatar" :style="{ background: channelColor(c.id) }" aria-hidden="true">{{ initialOf(c.name) }}</span>
 				<div class="channel__info">
 					<strong class="channel__name">{{ c.name }}</strong>
 					<span class="tp-muted">{{ chatLine(c) }}</span>
@@ -117,6 +117,7 @@
 </template>
 
 <script setup>
+import { channelColor, initialOf } from '../utils.js'
 import { ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -275,15 +276,21 @@ async function remove(channel) {
 	list-style: none;
 	margin: 0 0 32px;
 	padding: 0;
-	border-top: 1px solid var(--color-border);
+	background: var(--tp-surface-raised);
+	border: 1px solid var(--tp-line);
+	border-radius: var(--tp-radius);
+	box-shadow: var(--tp-shadow);
+	overflow: hidden;
 }
 .channel {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 16px;
-	padding: 14px 4px;
-	border-bottom: 1px solid var(--color-border);
+	padding: 14px 16px;
+}
+.channel + .channel {
+	border-top: 1px solid var(--tp-line);
 }
 .channel__avatar {
 	display: inline-flex;
@@ -292,8 +299,7 @@ async function remove(channel) {
 	width: 44px;
 	height: 44px;
 	border-radius: 50%;
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
+	color: #fff;
 	font-size: 1.2em;
 	font-weight: 600;
 }

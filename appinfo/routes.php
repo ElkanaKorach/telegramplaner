@@ -138,6 +138,8 @@ return [
 
 		// Verlauf
 		['name' => 'log_api#index', 'url' => '/api/log', 'verb' => 'GET'],
+		['name' => 'log_api#status', 'url' => '/api/status', 'verb' => 'GET'],
+		['name' => 'log_api#seen', 'url' => '/api/log/seen', 'verb' => 'POST'],
 		['name' => 'log_api#clear', 'url' => '/api/log', 'verb' => 'DELETE'],
 
 		// Einstellungen

@@ -56,7 +56,7 @@
 					<div class="agent__main">
 						<div class="agent__head">
 							<strong class="agent__name">{{ k.name }}</strong>
-							<span class="agent__state" :class="'agent__state--' + stateOf(k)">{{ stateLabel(k) }}</span>
+							<span class="tp-chip" :class="{ on: 'tp-chip--success', expired: 'tp-chip--warning', off: 'tp-chip--muted' }[stateOf(k)]">{{ stateLabel(k) }}</span>
 						</div>
 						<span class="agent__scopes">
 							<span v-for="s in k.scopes"
@@ -622,7 +622,11 @@ function openPost(id) {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	border-top: 1px solid var(--color-border);
+	background: var(--tp-surface-raised);
+	border: 1px solid var(--tp-line);
+	border-radius: var(--tp-radius);
+	box-shadow: var(--tp-shadow);
+	overflow: hidden;
 }
 .agent {
 	display: flex;
@@ -630,8 +634,10 @@ function openPost(id) {
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 12px 4px;
-	border-bottom: 1px solid var(--color-border);
+	padding: 12px 16px;
+}
+.agent + .agent {
+	border-top: 1px solid var(--tp-line);
 }
 .agent--off .agent__name {
 	color: var(--color-text-maxcontrast);

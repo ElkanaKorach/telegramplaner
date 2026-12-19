@@ -32,6 +32,8 @@ export const store = reactive({
 	/** Vorbelegung für einen neuen Post (aus Vorlage, Datei oder Verlauf) */
 	prefill: null,
 	series: [],
+	/** Hinweisleiste: läuft der Versand, was ist seit dem letzten Blick in den Verlauf passiert? */
+	status: null,
 })
 
 export async function loadAll() {
@@ -41,6 +43,31 @@ export async function loadAll() {
 	store.settings = settings
 	store.collections = collections
 	store.loaded = true
+}
+
+let statusTimer = null
+
+export async function loadStatus() {
+	try {
+		store.status = await api.status()
+	} catch (e) {
+		// Hinweisleiste ist Zusatz – ohne sie geht alles weiter
+	}
+	if (statusTimer === null) {
+		statusTimer = window.setInterval(loadStatus, 5 * 60 * 1000)
+	}
+}
+
+/** Verlauf gesehen: Zähler zurücksetzen. */
+export async function markLogSeen() {
+	if (store.status) {
+		store.status = { ...store.status, failed: 0, missed: 0 }
+	}
+	try {
+		await api.logSeen()
+	} catch (e) {
+		// nicht kritisch
+	}
 }
 
 export async function reloadPosts() {
@@ -141,7 +168,7 @@ function parse(pathname) {
 	if (m) {
 		return { view: 'event', id: m[1] === 'new' ? 'new' : Number(m[1]) }
 	}
-	m = rest.match(/^\/view\/(posts|channels|log|review|collections|day|events|templates|trash|polls|agents)\/?$/)
+	m = rest.match(/^\/view\/(posts|week|channels|log|review|collections|day|events|templates|trash|polls|agents)\/?$/)
 	if (m) {
 		return { view: m[1], id: null }
 	}

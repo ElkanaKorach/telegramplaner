@@ -367,7 +367,11 @@ onMounted(load)
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	border-top: 1px solid var(--color-border);
+	background: var(--tp-surface-raised);
+	border: 1px solid var(--tp-line);
+	border-radius: var(--tp-radius);
+	box-shadow: var(--tp-shadow);
+	overflow: hidden;
 }
 .tpl {
 	display: flex;
@@ -375,8 +379,10 @@ onMounted(load)
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 12px 4px;
-	border-bottom: 1px solid var(--color-border);
+	padding: 12px 16px;
+}
+.tpl + .tpl {
+	border-top: 1px solid var(--tp-line);
 }
 .tpl__info {
 	display: flex;

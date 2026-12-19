@@ -243,16 +243,22 @@ onMounted(() => {
 	list-style: none;
 	margin: 0 0 16px;
 	padding: 0;
-	border-top: 1px solid var(--color-border);
+	background: var(--tp-surface-raised);
+	border: 1px solid var(--tp-line);
+	border-radius: var(--tp-radius);
+	box-shadow: var(--tp-shadow);
+	overflow: hidden;
 }
 .row {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 14px;
-	padding: 12px 8px;
-	border-bottom: 1px solid var(--color-border);
+	padding: 12px 16px;
 	color: inherit;
+}
+.row + .row {
+	border-top: 1px solid var(--tp-line);
 }
 .row:hover,
 .row:focus-visible {

@@ -62,8 +62,9 @@ Posts werden von einem Nextcloud-Hintergrundjob versendet. Damit das zuverlässi
 1. *Verwaltung → Grundeinstellungen → Hintergrund-Aufgaben* auf **Cron** stellen.
 2. System-Cronjob für den Webserver-Benutzer anlegen (`crontab -u www-data -e`):
    ```cron
-   */5 * * * * php -f /var/www/nextcloud/cron.php
+   */5 * * * * php -f /var/www/nextcloud/cron.php > /dev/null 2>&1
    ```
+   Wichtig: Hinter `cron.php` darf nichts außer der Umleitung stehen. Seit Nextcloud 30 gilt jedes weitere Wort als Name eines Jobs – `cron.php /dev/null` (ohne `>`) lässt dann *keinen* Hintergrundjob mehr laufen.
 
 Posts gehen dann spätestens fünf Minuten nach dem geplanten Zeitpunkt raus. Für minutengenauen Versand zusätzlich:
 ```cron
@@ -238,16 +239,28 @@ php occ telegramplaner:update          # auf die neueste Version aktualisieren
 
 ## 12. Verwaltung
 
-*Verwaltung → Telegram-Planer*:
-- Nachholfenster, Wiederholversuche, Aufbewahrung des Verlaufs
-- Standard-Standort für alle Benutzer
-- Adresse eines eigenen Bot-API-Servers
-- Versand: Zustand prüfen, „Reparieren“, „Fällige Posts jetzt senden“
-- Updates aus GitHub (Abschnitt 14), Agenten-Schnittstelle (Abschnitt 15), Sicherung, Gesamtexport und -import
+*Verwaltung → Telegram-Planer*, in Reitern:
+- **Versand:** Zustand prüfen, „Reparieren“, „Fällige Posts jetzt senden“ (ein roter Punkt am Reiter zeigt Probleme)
+- **Updates:** aus GitHub (Abschnitt 14)
+- **Agenten:** Schnittstelle (Abschnitt 15)
+- **Allgemein:** Nachholfenster, Wiederholversuche, Aufbewahrung des Verlaufs, Standard-Standort, eigener Bot-API-Server, Rechtschreibprüfung
+- **Sicherung:** automatische Sicherung, Gesamtexport und -import
+
+Ein Reiter lässt sich direkt verlinken, z. B. `…/settings/admin/telegramplaner#updates`.
 
 Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen beschränken. Die Personensuche im Team-Dialog beachtet die Freigabe-Einstellungen von Nextcloud (z. B. „Nur mit Mitgliedern der eigenen Gruppen teilen“).
 
-## 13. Neu in Version 1.3
+## 13. Oberfläche (ab Version 1.6)
+
+- **Menü in drei Gruppen:** *Planen* (Demnächst, Woche, Alle Posts, Zur Freigabe, Tagesvorschau, Verlauf), *Inhalte* (Vorlagen, Sammlungen, Veranstaltungen, Umfragen), *Einrichten* (Kanäle, Agenten).
+- **Hinweisleiste:** Läuft der Versand nicht oder ist seit dem letzten Blick in den Verlauf etwas fehlgeschlagen oder verpasst worden, steht oben in jeder Ansicht ein Hinweis mit Sprung zum Verlauf (für Administratoren zur Verwaltung). Am Menüpunkt *Verlauf* zeigt eine Zahl, wie viele es sind.
+- **Demnächst** als Zeitleiste: *Überfällig* (mit „Jetzt senden“), *Heute*, *Morgen*, *Diese Woche*, *Nächste Woche*, danach Monate. Jeder Termin mit Uhrzeit, Kanalfarbe, Textanfang und relativer Zeit („in 3 Std.“). Die Sichel-Prognose ist eine aufklappbare Zeile.
+- **Woche:** Kalender mit Stundenraster, Sonnenuntergang als Linie und der aktuellen Uhrzeit. Einmalige Posts lassen sich per Ziehen auf einen anderen Tag oder eine andere Uhrzeit verschieben (15-Minuten-Schritte); gesendete und verpasste Posts der laufenden Woche sind mit eingezeichnet.
+- **Alle Posts** als Karten: Kanalfarbe, Textauszug, Vorschaubild, Zeitplan, nächster Termin in Worten. Überfällige Posts sind rot markiert und lassen sich direkt senden.
+- **Verlauf** nach Tagen gruppiert, mit Symbol je Ergebnis. Verpasste und fehlgeschlagene Sendungen lassen sich direkt „Jetzt senden“ oder „Erneut planen“.
+- **Kanalfarben:** Jeder Kanal hat eine feste Farbe, die überall wiederkehrt (Listen, Woche, Vorschau).
+
+## 13a. Neu in Version 1.3
 
 **Telegram verbinden.** Unter *Einstellungen → Telegram-Benachrichtigungen* verbindet jede Person ihr Telegram-Konto mit dem Bot eines Kanals (Link öffnen, in Telegram „Starten“ tippen). Danach kommen Hinweise zu Freigaben, Kommentaren und Kanalproblemen auch als Telegram-Nachricht. Unter Freigabe-Anfragen stehen die Knöpfe **Freigeben** und **Ablehnen**; nach „Ablehnen“ fragt der Bot nach dem Grund. Die App holt die Antworten jede Minute selbst ab (`getUpdates`) – eine öffentliche Adresse oder ein Webhook ist nicht nötig. Ist für einen Bot ein Webhook eingerichtet, meldet die Kanal-Prüfung das.
 

@@ -109,6 +109,35 @@ class LogEntryMapper extends QBMapper {
 	}
 
 	/**
+	 * Fehlgeschlagene und verpasste Sendungen seit einem Zeitpunkt, je Ergebnis gezählt.
+	 *
+	 * @param int[] $channelIds
+	 * @return array{error:int,skipped:int,latest:int}
+	 */
+	public function problemsSince(array $channelIds, int $since): array {
+		$out = ['error' => 0, 'skipped' => 0, 'latest' => 0];
+		if ($channelIds === []) {
+			return $out;
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('status')
+			->selectAlias($qb->func()->count('*'), 'cnt')
+			->selectAlias($qb->func()->max('sent_at'), 'latest')
+			->from($this->getTableName())
+			->where($qb->expr()->in('channel_id', $qb->createNamedParameter(array_values($channelIds), IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->in('status', $qb->createNamedParameter([LogEntry::STATUS_ERROR, LogEntry::STATUS_SKIPPED], IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->gt('sent_at', $qb->createNamedParameter($since, IQueryBuilder::PARAM_INT)))
+			->groupBy('status');
+		$result = $qb->executeQuery();
+		while ($row = $result->fetch()) {
+			$out[(string)$row['status']] = (int)$row['cnt'];
+			$out['latest'] = max($out['latest'], (int)$row['latest']);
+		}
+		$result->closeCursor();
+		return $out;
+	}
+
+	/**
 	 * @param int[] $channelIds
 	 */
 	public function deleteForChannels(array $channelIds): int {

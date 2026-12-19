@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.6.0
+
+Überarbeitete Oberfläche – ruhiger, übersichtlicher, in hellem und dunklem Design.
+
+- Menü in drei Gruppen: Planen, Inhalte, Einrichten.
+- Hinweisleiste in jeder Ansicht, wenn der Versand nicht läuft oder seit dem letzten Blick in den Verlauf Posts fehlgeschlagen oder verpasst sind; Zähler am Menüpunkt *Verlauf* und an *Demnächst* (überfällige Posts).
+- *Demnächst* als Zeitleiste mit Heute / Morgen / Diese Woche / Nächste Woche / Monate, Abschnitt „Überfällig“ mit „Jetzt senden“, kompakte Sichel-Prognose zum Aufklappen.
+- Neu: *Woche* – Kalender mit Stundenraster, Sonnenuntergang und Jetzt-Linie; einmalige Posts per Ziehen verschieben.
+- *Alle Posts* als Karten mit Kanalfarbe, Textauszug, Vorschaubild, Termin in Worten und rotem „Überfällig“.
+- *Verlauf* nach Tagen gruppiert; verpasste und fehlgeschlagene Einträge direkt senden oder neu planen.
+- Verwaltung in Reitern (Versand, Updates, Agenten, Allgemein, Sicherung) mit Warnpunkt am Reiter *Versand*.
+- Einheitliche Status-Chips, Karten und Filterleisten in allen Ansichten; feste Farbe je Kanal.
+
 ## 1.5.2
 
 - Neu: *Versand* erkennt, wenn Cron zwar läuft, aber keine Hintergrundjobs ausführt. Häufigste Ursache seit Nextcloud 30: Im Cron-Eintrag steht etwas hinter `cron.php` (z. B. `cron.php /dev/null` ohne `>`). Nextcloud 30 liest das als Namen eines Jobs und führt nur diesen aus – meldet aber trotzdem „Cron lief vor wenigen Minuten“.

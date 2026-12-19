@@ -60,7 +60,7 @@
 		<div v-else-if="data" class="chats" :class="{ 'chats--single': groups.length === 1 }">
 			<section v-for="g in groups" :key="g.channelId" class="chat" :aria-label="`Kanal ${g.channelName}`">
 				<header class="chat__head">
-					<span class="chat__avatar" aria-hidden="true">{{ g.channelName.charAt(0).toUpperCase() }}</span>
+					<span class="chat__avatar" :style="{ background: channelColor(g.channelId), color: '#fff' }" aria-hidden="true">{{ initialOf(g.channelName) }}</span>
 					<span class="chat__name">{{ g.channelName }}</span>
 					<span class="tp-muted">{{ g.items.length === 1 ? '1 Post' : `${g.items.length} Posts` }}</span>
 				</header>
@@ -104,7 +104,7 @@ import IconPrev from 'vue-material-design-icons/ChevronLeft.vue'
 import TelegramBubble from '../components/TelegramBubble.vue'
 import { api, errorMessage } from '../api.js'
 import { go, newPostWith, store, timezone } from '../store.js'
-import { fmtTime, todayIso } from '../utils.js'
+import { fmtTime, todayIso, channelColor, initialOf } from '../utils.js'
 
 const today = todayIso(timezone())
 const date = ref(new URLSearchParams(window.location.search).get('date') || today)
@@ -289,12 +289,14 @@ onMounted(load)
 	border-radius: var(--border-radius-pill, 999px);
 }
 .chat__flag--pending {
-	background: var(--color-warning);
-	color: var(--color-warning-text, #000);
+	background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+	color: var(--color-warning-text, var(--color-main-text));
+	font-weight: 600;
 }
 .chat__flag--rejected {
-	background: var(--color-error);
-	color: var(--color-error-text, #fff);
+	background: color-mix(in srgb, var(--color-error) 14%, transparent);
+	color: var(--color-error-text, var(--color-error));
+	font-weight: 600;
 }
 .chat__note {
 	margin: 0;

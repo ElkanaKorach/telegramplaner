@@ -78,6 +78,7 @@ import IconSend from 'vue-material-design-icons/Send.vue'
 import IconWrench from 'vue-material-design-icons/Wrench.vue'
 import { api, errorMessage } from '../api.js'
 
+const emit = defineEmits(['health'])
 const health = ref(null)
 const loading = ref(false)
 const dispatching = ref(false)
@@ -108,6 +109,7 @@ async function load() {
 	loading.value = true
 	try {
 		health.value = await api.dispatchHealth()
+		emit('health', health.value)
 	} catch (e) {
 		showError(errorMessage(e))
 	} finally {
@@ -120,6 +122,7 @@ async function repair() {
 	try {
 		const r = await api.dispatchRepair()
 		health.value = r.health
+		emit('health', health.value)
 		showSuccess(r.done.length ? r.done.join(' ') : 'Nichts zu reparieren.')
 	} catch (e) {
 		showError(errorMessage(e))
@@ -134,6 +137,7 @@ async function dispatch() {
 		const r = await api.dispatchNow()
 		if (r.health) {
 			health.value = r.health
+			emit('health', health.value)
 		}
 		if (r.locked) {
 			showSuccess('Ein Versand läuft gerade bereits.')
@@ -156,6 +160,9 @@ onMounted(load)
 	flex-direction: column;
 	gap: 12px;
 	max-width: 760px;
+}
+.dsp :deep(.notecard) {
+	margin: 0;
 }
 .dsp__ok {
 	display: flex;

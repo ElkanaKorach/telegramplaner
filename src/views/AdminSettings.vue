@@ -1,9 +1,37 @@
 <template>
 	<div class="tp-admin">
-		<DispatchPanel />
-		<UpdatePanel />
-		<AgentAdminPanel />
-		<NcSettingsSection name="Telegram-Planer"
+		<div class="tp-admin__head">
+			<h2 class="tp-admin__title">
+				Telegram-Planer
+			</h2>
+			<nav class="tp-admin__tabs" role="tablist" aria-label="Bereiche">
+				<button v-for="t in tabs"
+					:id="'tp-tab-' + t.id"
+					:key="t.id"
+					type="button"
+					role="tab"
+					class="tp-admin__tab"
+					:class="{ 'tp-admin__tab--on': tab === t.id }"
+					:aria-selected="tab === t.id ? 'true' : 'false'"
+					:aria-controls="'tp-panel-' + t.id"
+					@click="selectTab(t.id)">
+					<component :is="t.icon" :size="18" />
+					{{ t.label }}
+					<span v-if="t.id === 'dispatch' && dispatchProblem" class="tp-admin__dot" aria-label="Problem" />
+				</button>
+			</nav>
+		</div>
+		<div v-show="tab === 'dispatch'" id="tp-panel-dispatch" role="tabpanel" aria-labelledby="tp-tab-dispatch">
+			<DispatchPanel @health="onHealth" />
+		</div>
+		<div v-show="tab === 'updates'" id="tp-panel-updates" role="tabpanel" aria-labelledby="tp-tab-updates">
+			<UpdatePanel />
+		</div>
+		<div v-show="tab === 'agents'" id="tp-panel-agents" role="tabpanel" aria-labelledby="tp-tab-agents">
+			<AgentAdminPanel />
+		</div>
+		<div v-show="tab === 'general'" id="tp-panel-general" role="tabpanel" aria-labelledby="tp-tab-general">
+		<NcSettingsSection name="Allgemein"
 			description="Gilt für alle Benutzer, die die App verwenden.">
 			<div class="tp-admin__grid">
 				<NcTextField v-model="form.catchupMinutes"
@@ -59,7 +87,9 @@
 				</NcButton>
 			</div>
 		</NcSettingsSection>
+		</div>
 
+		<div v-show="tab === 'backup'" id="tp-panel-backup" role="tabpanel" aria-labelledby="tp-tab-backup">
 		<NcSettingsSection name="Sicherung in die Nextcloud-Dateien"
 			description="Sichert regelmäßig alle Kanäle, Posts, Sammlungen, Vorlagen und Veranstaltungen als JSON-Datei.">
 			<NcCheckboxRadioSwitch v-model="backup.enabled" type="switch">
@@ -169,6 +199,7 @@
 				{{ importSummary }}
 			</NcNoteCard>
 		</NcSettingsSection>
+		</div>
 	</div>
 </template>
 
@@ -187,6 +218,31 @@ import { api, blobErrorMessage, errorMessage, saveBlob } from '../api.js'
 import AgentAdminPanel from '../components/AgentAdminPanel.vue'
 import DispatchPanel from '../components/DispatchPanel.vue'
 import UpdatePanel from '../components/UpdatePanel.vue'
+import IconArchive from 'vue-material-design-icons/ArchiveArrowDownOutline.vue'
+import IconCog from 'vue-material-design-icons/CogOutline.vue'
+import IconRobot from 'vue-material-design-icons/RobotOutline.vue'
+import IconSend from 'vue-material-design-icons/SendOutline.vue'
+import IconUpdate from 'vue-material-design-icons/Update.vue'
+
+const tabs = [
+	{ id: 'dispatch', label: 'Versand', icon: IconSend },
+	{ id: 'updates', label: 'Updates', icon: IconUpdate },
+	{ id: 'agents', label: 'Agenten', icon: IconRobot },
+	{ id: 'general', label: 'Allgemein', icon: IconCog },
+	{ id: 'backup', label: 'Sicherung', icon: IconArchive },
+]
+const initialTab = (window.location.hash || '').replace('#', '')
+const tab = ref(tabs.some(t => t.id === initialTab) ? initialTab : 'dispatch')
+const dispatchProblem = ref(false)
+
+function selectTab(id) {
+	tab.value = id
+	window.history.replaceState({}, '', '#' + id)
+}
+
+function onHealth(health) {
+	dispatchProblem.value = !!health && !health.ok
+}
 
 const defaultApi = 'https://api.telegram.org'
 const state = reactive(loadState('telegramplaner', 'admin-settings'))
@@ -385,6 +441,56 @@ async function doImport() {
 </script>
 
 <style scoped>
+.tp-admin__head {
+	padding: 24px 30px 0;
+	border-bottom: 1px solid var(--color-border);
+}
+.tp-admin__title {
+	margin: 0 0 12px;
+	font-size: 1.5em;
+	font-weight: 650;
+}
+.tp-admin__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: -1px;
+}
+.tp-admin__tabs .tp-admin__tab {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	min-height: 44px;
+	padding: 0 14px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	border-radius: var(--border-radius-element, 8px) var(--border-radius-element, 8px) 0 0;
+	background: transparent;
+	color: var(--color-text-maxcontrast);
+	font-weight: 600;
+	cursor: pointer;
+}
+.tp-admin__tabs .tp-admin__tab:hover {
+	background: var(--color-background-hover);
+	color: var(--color-main-text);
+}
+.tp-admin__tabs .tp-admin__tab--on,
+.tp-admin__tabs .tp-admin__tab--on:hover {
+	border-bottom-color: var(--color-primary-element);
+	color: var(--color-main-text);
+}
+.tp-admin__tabs .tp-admin__tab:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: -2px;
+}
+.tp-admin__dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--color-error);
+}
 .tp-admin__grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));

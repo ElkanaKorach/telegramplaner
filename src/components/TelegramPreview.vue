@@ -1,7 +1,7 @@
 <template>
 	<figure class="tg" aria-label="Vorschau, wie der Post im Kanal erscheint">
 		<div class="tg__head">
-			<span class="tg__avatar" aria-hidden="true">{{ initial }}</span>
+			<span class="tg__avatar" :style="channelId !== null ? { background: channelColor(channelId), color: '#fff' } : null" aria-hidden="true">{{ initial }}</span>
 			<span class="tg__channel">{{ channelName || 'Kanal' }}</span>
 		</div>
 		<TelegramBubble :html="html"
@@ -19,6 +19,7 @@
 <script setup>
 import { computed } from 'vue'
 import TelegramBubble from './TelegramBubble.vue'
+import { channelColor, initialOf } from '../utils.js'
 
 const props = defineProps({
 	html: { type: String, default: '' },
@@ -26,6 +27,7 @@ const props = defineProps({
 	buttons: { type: Array, default: () => [] },
 	poll: { type: Object, default: null },
 	channelName: { type: String, default: '' },
+	channelId: { type: Number, default: null },
 	timeLabel: { type: String, default: '' },
 	silent: { type: Boolean, default: false },
 	pin: { type: Boolean, default: false },
@@ -33,7 +35,7 @@ const props = defineProps({
 	deleteAfter: { type: String, default: '' },
 })
 
-const initial = computed(() => (props.channelName || 'K').trim().charAt(0).toUpperCase())
+const initial = computed(() => initialOf(props.channelName || 'K'))
 </script>
 
 <style scoped>

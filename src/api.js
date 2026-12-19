@@ -111,6 +111,8 @@ export const api = {
 
 	// Verlauf
 	log: (params) => axios.get(base('/log'), { params }).then(r => r.data),
+	status: () => axios.get(base('/status')).then(r => r.data),
+	logSeen: () => axios.post(base('/log/seen')).then(r => r.data),
 	clearLog: () => axios.delete(base('/log')).then(r => r.data),
 
 	// Einstellungen

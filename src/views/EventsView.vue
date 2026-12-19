@@ -150,15 +150,21 @@ onMounted(async () => {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	border-top: 1px solid var(--color-border);
+	background: var(--tp-surface-raised);
+	border: 1px solid var(--tp-line);
+	border-radius: var(--tp-radius);
+	box-shadow: var(--tp-shadow);
+	overflow: hidden;
 }
 .event {
 	display: flex;
 	align-items: center;
 	gap: 16px;
-	padding: 12px 6px;
-	border-bottom: 1px solid var(--color-border);
+	padding: 12px 16px;
 	color: inherit;
+}
+.event + .event {
+	border-top: 1px solid var(--tp-line);
 }
 .event:hover,
 .event:focus-visible {

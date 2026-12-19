@@ -1,20 +1,28 @@
 <template>
-	<section class="crescent" aria-label="Sichtbarkeit der ersten Mondsichel">
-		<header class="crescent__head">
+	<section class="crescent" :class="{ 'crescent--compact': compact, 'crescent--open': open }" aria-label="Sichtbarkeit der ersten Mondsichel">
+		<component :is="compact ? 'button' : 'header'"
+			:type="compact ? 'button' : undefined"
+			class="crescent__head"
+			:aria-expanded="compact ? (open ? 'true' : 'false') : undefined"
+			@click="compact && (open = !open)">
 			<MoonIcon phase="crescent" :size="20" />
 			<h3 class="crescent__title">
 				Erste Sichel nach Neumond
 			</h3>
-			<span v-if="data" class="tp-muted crescent__place">{{ data.location.name || 'dein Standort' }}</span>
-		</header>
+			<span v-if="compact && nextGood" class="crescent__summary">
+				{{ nextGood }}
+			</span>
+			<span v-if="data && (!compact || open)" class="tp-muted crescent__place">{{ data.location.name || 'dein Standort' }}</span>
+			<IconChevron v-if="compact" :size="20" class="crescent__chevron" />
+		</component>
 		<p v-if="error" class="tp-muted crescent__error">
 			{{ error }}
 			<a href="#" @click.prevent="store.settingsOpen = true">Standort festlegen</a>
 		</p>
-		<div v-else-if="!data" class="crescent__loading">
+		<div v-else-if="!data && (!compact || open)" class="crescent__loading">
 			<NcLoadingIcon :size="22" />
 		</div>
-		<div v-else class="crescent__months">
+		<div v-else-if="data && (!compact || open)" class="crescent__months">
 			<div v-for="m in data.months" :key="m.conjunction" class="month">
 				<p class="month__new">
 					Neumond {{ fmtDateTimeShort(m.conjunction, data.timezone) }} Uhr
@@ -45,15 +53,35 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import IconChevron from 'vue-material-design-icons/ChevronDown.vue'
 import MoonIcon from './MoonIcon.vue'
 import { api, errorMessage } from '../api.js'
 import { store } from '../store.js'
 import { fmtDateTimeShort, fmtTime } from '../utils.js'
 
+const props = defineProps({
+	/** Nur eine Zeile mit der nächsten sichtbaren Sichel, aufklappbar */
+	compact: { type: Boolean, default: false },
+})
 const data = ref(null)
 const error = ref('')
+const open = ref(false)
+
+/** Nächster Abend, an dem die Sichel mit bloßem Auge zu sehen ist */
+const nextGood = computed(() => {
+	if (!data.value) {
+		return ''
+	}
+	for (const m of data.value.months) {
+		const e = m.evenings.find(x => quality(x.code) === 'good')
+		if (e) {
+			return `${dayLabel(e.date)}: ${e.label}`
+		}
+	}
+	return ''
+})
 
 function quality(code) {
 	if (code === 'A' || code === 'B') {
@@ -90,8 +118,62 @@ onMounted(async () => {
 .crescent {
 	margin: 0 0 24px;
 	padding: 14px 16px;
-	border-radius: var(--border-radius-large, 12px);
+	border-radius: var(--tp-radius, 12px);
+	border: 1px solid var(--tp-line, var(--color-border));
+	background: var(--tp-surface-raised, var(--color-main-background));
+	box-shadow: var(--tp-shadow, none);
+}
+.crescent--compact {
+	padding: 0;
+}
+.crescent--compact .crescent__months,
+.crescent--compact .crescent__loading,
+.crescent--compact .crescent__error {
+	padding: 0 16px 14px;
+}
+button.crescent__head {
+	width: 100%;
+	margin: 0;
+	padding: 12px 12px 12px 16px;
+	border: 0;
+	border-radius: var(--tp-radius, 12px);
+	background: transparent;
+	text-align: start;
+	font-weight: normal;
+	cursor: pointer;
+}
+button.crescent__head:hover {
 	background: var(--color-background-hover);
+}
+button.crescent__head:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: -2px;
+}
+.crescent--compact .crescent__head {
+	margin-bottom: 0;
+}
+.crescent__summary {
+	color: var(--color-text-maxcontrast);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.crescent__chevron {
+	margin-left: auto;
+	color: var(--color-text-maxcontrast);
+	transition: transform 0.15s ease;
+}
+.crescent--open .crescent__chevron {
+	transform: rotate(180deg);
+}
+.crescent--compact .crescent__place + .crescent__chevron {
+	margin-left: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.crescent__chevron {
+		transition: none;
+	}
 }
 .crescent__head {
 	display: flex;
