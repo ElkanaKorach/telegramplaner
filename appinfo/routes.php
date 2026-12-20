@@ -142,6 +142,28 @@ return [
 		['name' => 'log_api#seen', 'url' => '/api/log/seen', 'verb' => 'POST'],
 		['name' => 'log_api#clear', 'url' => '/api/log', 'verb' => 'DELETE'],
 
+		// Auswertung, biblischer Kalender, Wochenbericht, Feed
+		['name' => 'insights_api#stats', 'url' => '/api/stats', 'verb' => 'GET'],
+		['name' => 'insights_api#bestTime', 'url' => '/api/stats/best', 'verb' => 'GET'],
+		['name' => 'insights_api#refreshMembers', 'url' => '/api/stats/members', 'verb' => 'POST'],
+		['name' => 'insights_api#calendar', 'url' => '/api/calendar', 'verb' => 'GET'],
+		['name' => 'insights_api#parashaPreview', 'url' => '/api/calendar/parasha', 'verb' => 'POST'],
+		['name' => 'insights_api#sightingConfirm', 'url' => '/api/calendar/{channelId}/sightings/{id}/confirm', 'verb' => 'POST'],
+		['name' => 'insights_api#sightingDecline', 'url' => '/api/calendar/{channelId}/sightings/{id}/decline', 'verb' => 'POST'],
+		['name' => 'insights_api#sightingReset', 'url' => '/api/calendar/{channelId}/sightings/{id}/reset', 'verb' => 'POST'],
+		['name' => 'insights_api#sightingMonth', 'url' => '/api/calendar/{channelId}/sightings/{id}/month', 'verb' => 'PUT'],
+		['name' => 'insights_api#report', 'url' => '/api/report', 'verb' => 'GET'],
+		['name' => 'insights_api#saveReport', 'url' => '/api/report', 'verb' => 'PUT'],
+		['name' => 'insights_api#sendReport', 'url' => '/api/report/send', 'verb' => 'POST'],
+		['name' => 'insights_api#feedPreview', 'url' => '/api/channels/{channelId}/feed', 'verb' => 'GET'],
+
+		// Öffentlich: Weiterleitung der Knöpfe und Feed für die Website
+		['name' => 'public#click', 'url' => '/l/{token}', 'verb' => 'GET'],
+		['name' => 'public#embed', 'url' => '/feed/einbetten.js', 'verb' => 'GET'],
+		['name' => 'public#feedJson', 'url' => '/feed/{token}/json', 'verb' => 'GET'],
+		['name' => 'public#feedRss', 'url' => '/feed/{token}/rss', 'verb' => 'GET'],
+		['name' => 'public#feedImage', 'url' => '/feed/{token}/bild/{id}', 'verb' => 'GET'],
+
 		// Einstellungen
 		['name' => 'settings_api#get', 'url' => '/api/settings', 'verb' => 'GET'],
 		['name' => 'settings_api#update', 'url' => '/api/settings', 'verb' => 'PUT'],

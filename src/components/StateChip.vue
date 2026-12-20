@@ -19,7 +19,7 @@ const kind = computed(() => {
 	}
 	const s = props.log || props.state
 	return {
-		ok: 'success', scheduled: 'primary', retry: 'warning', paused: 'muted', done: 'muted',
+		ok: 'success', scheduled: 'primary', retry: 'warning', paused: 'muted', done: 'muted', waiting: 'plain',
 		error: 'error', skipped: 'warning', draft: 'muted', submitted: 'warning',
 	}[s] || 'muted'
 })

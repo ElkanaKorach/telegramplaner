@@ -25,6 +25,9 @@ class MaintenanceService {
 		private PostMapper $posts,
 		private SelfUpdateService $selfUpdate,
 		private AgentKeyService $agentKeys,
+		private StatsService $stats,
+		private SightingService $sightings,
+		private ReportService $reports,
 		private IConfig $config,
 		private LoggerInterface $logger,
 	) {
@@ -43,6 +46,11 @@ class MaintenanceService {
 		} catch (\Throwable $e) {
 			$this->logger->warning('Telegram-Planer: Geplante Aktionen fehlgeschlagen: ' . $e->getMessage(), ['app' => Application::APP_ID]);
 		}
+		try {
+			$stats['sightings'] = $this->sightings->tick(time());
+		} catch (\Throwable $e) {
+			$this->logger->warning('Telegram-Planer: Neumond-Sichtung fehlgeschlagen: ' . $e->getMessage(), ['app' => Application::APP_ID]);
+		}
 		return $stats;
 	}
 
@@ -56,6 +64,8 @@ class MaintenanceService {
 			$stats['checked'] = $this->precheck();
 		});
 		$this->safe(fn () => $this->comments->cleanupEditing());
+		$this->safe(fn () => $this->stats->recordMembers());
+		$this->safe(fn () => $this->reports->runDue(time()));
 		$last = (int)$this->config->getAppValue(Application::APP_ID, 'daily_last_run', '0');
 		if ($forceDaily || time() - $last >= 86400 - 600) {
 			$this->config->setAppValue(Application::APP_ID, 'daily_last_run', (string)time());

@@ -31,7 +31,9 @@ use DateTimeZone;
  *  moonOffset  Tage relativ zum Kalendertag der Mondphase (−15 … 15)
  */
 final class ScheduleEngine {
-	public const TYPES = ['once', 'daily', 'weekly', 'monthly', 'yearly', 'moon', 'follow'];
+	public const TYPES = ['once', 'daily', 'weekly', 'monthly', 'yearly', 'moon', 'follow', 'sighting'];
+	/** Zeitpläne, die nicht nach der Uhr laufen, sondern von etwas ausgelöst werden */
+	public const TRIGGERED = ['follow', 'sighting'];
 	/** Mondphasen im Zeitplan; „crescent“ = erster Abend mit sichtbarer Sichel */
 	public const MOON_PHASES = ['new', 'crescent', 'first', 'full', 'last'];
 	public const TIME_MODES = ['fixed', 'sunrise', 'sunset', 'moment'];
@@ -74,6 +76,35 @@ final class ScheduleEngine {
 				throw new InvalidScheduleException('Der Abstand muss zwischen 0 Minuten und 7 Tagen liegen.');
 			}
 			return ['type' => 'follow', 'timezone' => $timezone, 'afterPostId' => $after, 'delayMinutes' => $delay];
+		}
+
+		if ($type === 'sighting') {
+			$dayOffset = (int)($in['dayOffset'] ?? 0);
+			if ($dayOffset < 0 || $dayOffset > 29) {
+				throw new InvalidScheduleException('Der Abstand zur Sichtung muss zwischen 0 und 29 Tagen liegen.');
+			}
+			$mode = (string)($in['timeMode'] ?? 'immediate');
+			if (!in_array($mode, ['immediate', 'fixed', 'sunrise', 'sunset'], true)) {
+				throw new InvalidScheduleException('Ungültige Art der Uhrzeit.');
+			}
+			if ($mode === 'immediate' && $dayOffset !== 0) {
+				$mode = 'fixed';
+			}
+			if (($mode === 'sunrise' || $mode === 'sunset') && $location === null) {
+				throw new InvalidScheduleException('Für Zeiten nach Sonnenauf- oder -untergang muss ein Standort hinterlegt sein.');
+			}
+			$time = (string)($in['time'] ?? '09:00');
+			if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time)) {
+				throw new InvalidScheduleException('Bitte eine gültige Uhrzeit (HH:MM) angeben.');
+			}
+			$offset = (int)($in['offset'] ?? 0);
+			if ($offset < -720 || $offset > 720) {
+				throw new InvalidScheduleException('Der Zeitversatz muss zwischen −720 und 720 Minuten liegen.');
+			}
+			return [
+				'type' => 'sighting', 'timezone' => $timezone, 'dayOffset' => $dayOffset, 'timeMode' => $mode,
+				'time' => $time, 'offset' => in_array($mode, ['sunrise', 'sunset'], true) ? $offset : 0,
+			];
 		}
 
 		$timeMode = (string)($in['timeMode'] ?? 'fixed');
@@ -214,8 +245,8 @@ final class ScheduleEngine {
 	 */
 	public function next(array $s, int $after, ?Location $location): ?int {
 		$tz = new DateTimeZone($s['timezone'] ?? 'UTC');
-		if (($s['type'] ?? '') === 'follow') {
-			// wird vom vorherigen Post ausgelöst
+		if (in_array($s['type'] ?? '', self::TRIGGERED, true)) {
+			// wird vom vorherigen Post bzw. von der bestätigten Sichtung ausgelöst
 			return null;
 		}
 
@@ -331,6 +362,14 @@ final class ScheduleEngine {
 				$delay = (int)($s['delayMinutes'] ?? 0);
 				return ($delay === 0 ? 'Direkt' : self::duration($delay)) . ' nach einem anderen Post';
 
+			case 'sighting':
+				$off = (int)($s['dayOffset'] ?? 0);
+				if (($s['timeMode'] ?? 'immediate') === 'immediate') {
+					return 'Sofort nach bestätigter Neumond-Sichtung';
+				}
+				$when = $off === 0 ? 'Am Abend der bestätigten Sichtung' : ($off === 1 ? '1 Tag' : $off . ' Tage') . ' nach der bestätigten Sichtung';
+				return $when . (($s['timeMode'] ?? 'fixed') === 'fixed' ? ' ' : ', ') . $this->timeLabel($s);
+
 			case 'moon':
 				if (($s['moonPhase'] ?? '') === 'crescent') {
 					$off = (int)($s['moonOffset'] ?? 0);
@@ -370,6 +409,22 @@ final class ScheduleEngine {
 			$extras[] = 'höchstens ' . (int)$s['maxRuns'] . '×';
 		}
 		return $extras === [] ? $text : $text . ' (' . implode('; ', $extras) . ')';
+	}
+
+	public static function isTriggered(array $s): bool {
+		return in_array($s['type'] ?? '', self::TRIGGERED, true);
+	}
+
+	/**
+	 * Sendezeit eines Posts „nach bestätigter Sichtung“: Tag der Sichtung (Abend) plus Tagesabstand.
+	 * „Sofort“ liefert $now.
+	 */
+	public function sightingTime(array $s, int $seenDay, ?Location $location, int $now): int {
+		if (($s['timeMode'] ?? 'immediate') === 'immediate') {
+			return $now;
+		}
+		$tz = new DateTimeZone($s['timezone'] ?? 'UTC');
+		return $this->timeOn($s, $seenDay + (int)($s['dayOffset'] ?? 0), $tz, $location);
 	}
 
 	public static function duration(int $minutes): string {

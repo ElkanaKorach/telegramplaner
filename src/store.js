@@ -168,7 +168,7 @@ function parse(pathname) {
 	if (m) {
 		return { view: 'event', id: m[1] === 'new' ? 'new' : Number(m[1]) }
 	}
-	m = rest.match(/^\/view\/(posts|week|channels|log|review|collections|day|events|templates|trash|polls|agents)\/?$/)
+	m = rest.match(/^\/view\/(posts|week|channels|log|review|collections|day|events|templates|trash|polls|agents|stats|calendar)\/?$/)
 	if (m) {
 		return { view: m[1], id: null }
 	}

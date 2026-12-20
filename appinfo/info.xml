@@ -28,6 +28,15 @@
 - Werte aus einer Tabelle ({wert:Spendenstand}), Sonnenzeiten mehrerer Orte, Vorlagen mit Eingabefeldern
 - „Als Telegram-Post planen“ direkt im Kontextmenü der Nextcloud-Dateien
 
+**Biblischer Kalender**
+- Neumond-Sichtung per Knopf in Telegram bestätigen; Posts „nach der Sichtung“ gehen erst danach raus
+- Zählung bis Schawuot ({omer}) und Wochenabschnitt ({parascha}) – üblicher Zyklus oder eigener Leseplan
+
+**Auswertung und Website**
+- Abonnenten, Reaktionen je Post, Klicks auf Knöpfe und die beste Sendezeit
+- Feed der gesendeten Posts für die eigene Website (Element zum Einbetten, RSS, JSON)
+- Wochenbericht per Telegram oder Nextcloud
+
 **Vers des Tages und Zufall**
 - Verslisten für „Vers des Tages“, „Vers der Woche“ oder der Reihe nach, mit Startlisten und mitgeliefertem Text der Lutherbibel 1912
 - Eigene Bibeltexte (z. B. Schlachter 2000) eintragen oder als CSV importieren
@@ -52,7 +61,7 @@
 - Automatische Wiederholversuche, Nachholfenster für verpasste Termine, Benachrichtigung bei Fehlern
 
 Benötigt Nextcloud-Hintergrundjobs im Modus „Cron“.]]></description>
-	<version>1.6.0</version>
+	<version>1.7.0</version>
 	<licence>agpl</licence>
 	<author>Gemeinschaft NazarenerJuden e.V.</author>
 	<namespace>TelegramPlaner</namespace>

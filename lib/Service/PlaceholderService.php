@@ -53,6 +53,19 @@ class PlaceholderService {
 		'{vers_luecken}' => 'Vers mit Lücken zum Auswendiglernen',
 		'{vers_anfang}' => 'Nur der Anfang des Verses',
 		'{zufall}' => 'Text aus der Zufallssammlung',
+		'{parascha}' => 'Wochenabschnitt des kommenden Sabbats (Wajigasch); Leseplan je Kanal',
+		'{parascha_stellen}' => 'Umfang des Wochenabschnitts (1. Mose 44,18 – 47,27)',
+		'{parascha_hebr}' => 'Wochenabschnitt hebräisch (ויגש)',
+		'{parascha_vers}' => 'Erster Vers des Wochenabschnitts mit Stelle',
+		'{parascha_datum}' => 'Datum des Sabbats, an dem der Abschnitt gelesen wird',
+		'{parascha_naechste}' => 'Wochenabschnitt der Woche danach',
+		'{omer}' => 'Zählung bis Schawuot: „Heute ist der 12. Tag der Zählung – das sind 1 Woche und 5 Tage.“',
+		'{omer_tag}' => 'Zählung bis Schawuot: nur die Zahl (12)',
+		'{omer_wochen}' => 'Zählung bis Schawuot: „1 Woche und 5 Tage“',
+		'{omer_rest}' => 'Tage bis Schawuot',
+		'{bibl_monat}' => 'Monat nach der letzten bestätigten Sichtung („10. Monat“)',
+		'{monatstag}' => 'Tag im Monat seit der letzten bestätigten Sichtung',
+		'{sichtung_datum}' => 'Datum des Abends, an dem die Sichel gesehen wurde',
 	];
 
 	private const PHASE_NAMES = [

@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.7.0
+
+Biblischer Kalender, Auswertung und Website-Feed.
+
+- Neu: **Neumond-Sichtung bestätigen.** Am Abend der Prognose fragt der Bot per Knopf, ob die erste Sichel gesehen wurde. „Ja“ löst Posts mit dem neuen Zeitplan *Nach der Sichtung* aus (sofort oder mit Abstand in Tagen und Uhrzeit), „Nein“ verschiebt die Frage auf den nächsten Abend. Bestätigen, nachtragen, zurücknehmen und Monat korrigieren auch in der App. Platzhalter `{bibl_monat}`, `{monatstag}`, `{sichtung_datum}`.
+- Neu: **Zählung bis Schawuot** mit `{omer}`, `{omer_tag}`, `{omer_wochen}`, `{omer_rest}` und einem Knopf, der den täglichen Post für 50 Tage anlegt.
+- Neu: **Wochenabschnitt** mit `{parascha}`, `{parascha_hebr}`, `{parascha_stellen}`, `{parascha_vers}`, `{parascha_datum}`, `{parascha_naechste}`. Leseplan je Kanal: üblicher Zyklus (außerhalb Israels oder in Israel) oder eigener Leseplan ab einem gewählten Sabbat mit eigenen Doppelabschnitten und Pausen.
+- Neu: **Auswertung** – Abonnenten je Tag, Reaktionen je Post und Emoji, die stärksten Posts, Klicks und die beste Sendezeit (Wochentag × Tageszeit); Hinweis auf die beste Zeit im Post-Editor.
+- Neu: **Klicks auf Knöpfe zählen** über eine kurze Weiterleitung (nur Anzahlen, keine Personendaten).
+- Neu: **Feed für die Website** als JSON, RSS und als einbettbares Element `<nj-telegram-feed>`; Posts lassen sich einzeln ausnehmen.
+- Neu: **Wochenbericht** per Telegram und/oder Nextcloud-Benachrichtigung.
+- Folgeposts und Posts nach der Sichtung zeigen „Wartet“ statt „Abgeschlossen“.
+
 ## 1.6.0
 
 Überarbeitete Oberfläche – ruhiger, übersichtlicher, in hellem und dunklem Design.

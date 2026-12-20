@@ -138,7 +138,7 @@ class AgentOpenApi {
 						'approvalStages' => ['type' => 'integer'], 'canWrite' => ['type' => 'boolean'],
 					]],
 					'Schedule' => ['type' => 'object', 'required' => ['type'], 'description' => 'Zeitplan. Zeiten in der Zeitzone der Person, falls „timezone“ fehlt.', 'properties' => [
-						'type' => ['type' => 'string', 'enum' => ['once', 'daily', 'weekly', 'monthly', 'yearly', 'moon', 'follow']],
+						'type' => ['type' => 'string', 'enum' => ['once', 'daily', 'weekly', 'monthly', 'yearly', 'moon', 'follow', 'sighting']],
 						'date' => ['type' => 'string', 'format' => 'date', 'description' => 'once: Tag (JJJJ-MM-TT)'],
 						'time' => ['type' => 'string', 'pattern' => '^\d{2}:\d{2}$', 'description' => 'Uhrzeit HH:MM'],
 						'timezone' => ['type' => 'string', 'description' => 'IANA-Zeitzone, z. B. Europe/Berlin'],

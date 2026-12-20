@@ -122,6 +122,7 @@
 								<span class="post__schedule">
 									<IconPoll v-if="post.options && post.options.kind === 'poll'" :size="15" title="Umfrage" />
 									<IconLink v-else-if="post.schedule && post.schedule.type === 'follow'" :size="15" title="Folgepost" />
+									<IconMoonCrescent v-else-if="post.schedule && post.schedule.type === 'sighting'" :size="15" title="Nach bestätigter Sichtung" />
 									<IconRepeat v-else-if="post.schedule && post.schedule.type !== 'once'" :size="15" />
 									<IconCalendar v-else :size="15" />
 									{{ post.scheduleSummary }}
@@ -234,6 +235,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { generateUrl } from '@nextcloud/router'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import IconAlert from 'vue-material-design-icons/AlertCircle.vue'
+import IconMoonCrescent from 'vue-material-design-icons/MoonWaxingCrescent.vue'
 import IconBullhorn from 'vue-material-design-icons/Bullhorn.vue'
 import IconCalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import IconCheck from 'vue-material-design-icons/Check.vue'
@@ -311,7 +313,7 @@ function matches(post, f) {
 	case 'mine': return post.authorId === currentUserId
 	case 'error': return post.lastStatus === 'error'
 	case 'approval': return needsApproval(post) && post.approval !== 'approved' && !isDraft(post)
-	case 'scheduled': return post.state === 'scheduled' || post.state === 'retry'
+	case 'scheduled': return post.state === 'scheduled' || post.state === 'retry' || post.state === 'waiting'
 	case 'drafts': return post.state === 'draft' || post.state === 'submitted'
 	default: return post.state === f
 	}

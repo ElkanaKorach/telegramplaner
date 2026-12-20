@@ -308,6 +308,9 @@
 							<NcCheckboxRadioSwitch v-if="channelOpt.watermark && !isPoll" v-model="form.options.watermark" type="switch">
 								Wasserzeichen auf Bilder setzen
 							</NcCheckboxRadioSwitch>
+							<NcCheckboxRadioSwitch v-if="channelOpt.feed && channelOpt.feed.enabled && !isPoll" v-model="form.options.noFeed" type="switch">
+								Nicht auf der Website zeigen
+							</NcCheckboxRadioSwitch>
 						</div>
 						<p v-if="hasFooter && form.options.footer" class="block__hint tp-muted">
 							Fußzeile: {{ footerSummary }}{{ isPoll ? '. Unter einer Umfrage erscheinen nur ihre Knöpfe, nicht ihr Text.' : '' }}
@@ -487,6 +490,13 @@
 							:post-id="post ? post.id : null"
 							:location="schedulePreview?.location || null"
 							:sun="schedulePreview?.sun || null" />
+						<p v-if="bestHint" class="besthint">
+							<IconChart :size="18" />
+							<span>
+								In diesem Kanal kamen bisher die meisten Reaktionen
+								<strong>{{ bestHint.best.map(b => b.label).join(' und ') }}</strong>{{ bestHint.provisional ? ' (vorläufig, noch wenige Daten)' : '' }}.
+							</span>
+						</p>
 					</section>
 
 					<section class="block">
@@ -579,7 +589,7 @@
 										<span v-if="i === 0" class="tp-muted">{{ fmtRelative(ts) }}</span>
 									</li>
 								</ol>
-								<p v-else-if="form.schedule.type !== 'follow'" class="dates__error">
+								<p v-else-if="form.schedule.type !== 'follow' && form.schedule.type !== 'sighting'" class="dates__error">
 									Für diesen Zeitplan gibt es keinen Termin in der Zukunft.
 								</p>
 							</template>
@@ -682,6 +692,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { getFilePickerBuilder, showError, showSuccess, showWarning } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import IconAlert from 'vue-material-design-icons/AlertCircle.vue'
+import IconChart from 'vue-material-design-icons/ChartLine.vue'
 import IconAlertOutline from 'vue-material-design-icons/AlertOutline.vue'
 import IconBack from 'vue-material-design-icons/ArrowLeft.vue'
 import IconCheck from 'vue-material-design-icons/Check.vue'
@@ -785,6 +796,7 @@ function defaultSchedule() {
 		month: new Date().getMonth() + 1,
 		moonPhase: 'new',
 		moonOffset: 0,
+		dayOffset: 0,
 		crescentLevel: 'B',
 		afterPostId: null,
 		delayMinutes: 120,
@@ -826,6 +838,8 @@ function optionsFrom(o) {
 		verseImage: o.verseImage ? { ...d.verseImage, ...o.verseImage, backgroundCollectionId: o.verseImage.backgroundCollectionId ?? null, saveFolder: o.verseImage.saveFolder || '' } : d.verseImage,
 		topics: Array.isArray(o.topics) ? [...o.topics] : [],
 		repostDays: Number(o.repostDays) || 0,
+		noFeed: !!o.noFeed,
+		omerStart: o.omerStart || '',
 	}
 }
 
@@ -1632,7 +1646,30 @@ watch(() => [form.content, form.parseMode, form.verseCollectionId, form.verseMod
 	checkResult.value = null
 	refreshText()
 })
+// Hinweis auf die beste Sendezeit (aus den Reaktionen der letzten 180 Tage)
+const bestTimes = reactive({})
+const bestHint = computed(() => {
+	const h = bestTimes[form.channelId]
+	if (!h || !h.best || h.best.length === 0 || ['follow', 'sighting'].includes(form.schedule.type)) {
+		return null
+	}
+	return { ...h, best: h.best.slice(0, 2) }
+})
+async function loadBestTime() {
+	const id = form.channelId
+	if (!id || bestTimes[id] !== undefined) {
+		return
+	}
+	bestTimes[id] = null
+	try {
+		bestTimes[id] = await api.bestTime(id)
+	} catch (e) {
+		// Hinweis ist Zusatz
+	}
+}
+
 watch(() => form.channelId, () => {
+	loadBestTime()
 	refreshSchedule()
 	refreshText()
 	if (form.seriesId && !channelSeries.value.some(s => s.id === form.seriesId)) {
@@ -1648,6 +1685,7 @@ onMounted(async () => {
 	reloadCollections().catch(() => {})
 	reloadSeries().catch(() => {})
 	await load()
+	loadBestTime()
 	refreshText()
 	refreshSchedule()
 	if (post.value) {
@@ -2128,5 +2166,21 @@ onBeforeUnmount(() => {
 		flex: 1 1 100%;
 		justify-content: flex-end;
 	}
+}
+.besthint {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 12px 0 0;
+	padding: 8px 12px;
+	border-radius: var(--border-radius-element, 8px);
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	font-size: 0.92em;
+	line-height: 1.45;
+}
+.besthint :deep(svg) {
+	flex: none;
+	margin-top: 1px;
 }
 </style>

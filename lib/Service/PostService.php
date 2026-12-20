@@ -12,6 +12,7 @@ use OCA\TelegramPlaner\Db\LogEntryMapper;
 use OCA\TelegramPlaner\Db\Post;
 use OCA\TelegramPlaner\Db\PostMapper;
 use OCA\TelegramPlaner\Schedule\CivilDate;
+use OCA\TelegramPlaner\Schedule\CrescentVisibility;
 use OCA\TelegramPlaner\Schedule\InvalidScheduleException;
 use OCA\TelegramPlaner\Schedule\MoonPhases;
 use OCA\TelegramPlaner\Schedule\ScheduleEngine;
@@ -169,7 +170,7 @@ class PostService {
 	 */
 	public function setEnabled(int $id, string $userId, bool $enabled): Post {
 		$post = $this->load($id, $userId);
-		if ($enabled && ($post->getScheduleArray()['type'] ?? '') !== 'follow') {
+		if ($enabled && !ScheduleEngine::isTriggered($post->getScheduleArray())) {
 			$next = $this->computeNext($post, time());
 			if ($next === null) {
 				throw new ValidationException('Für diesen Zeitplan gibt es keinen Termin in der Zukunft. Bitte den Zeitplan anpassen.');
@@ -339,7 +340,7 @@ class PostService {
 		try {
 			$schedule = $this->engine->normalize($input, $this->settings->getUserTimezone($userId), time(), $location);
 			$remaining = isset($schedule['maxRuns']) && $schedule['maxRuns'] !== null ? $schedule['maxRuns'] - $runCount : null;
-			$occurrences = $schedule['type'] === 'follow' ? [] : $this->engine->upcoming($schedule, time(), $count, $location, $remaining);
+			$occurrences = ScheduleEngine::isTriggered($schedule) ? [] : $this->engine->upcoming($schedule, time(), $count, $location, $remaining);
 		} catch (InvalidScheduleException $e) {
 			throw new ValidationException($e->getMessage());
 		}
@@ -359,6 +360,21 @@ class PostService {
 					$summary = 'Der gewählte Post wurde nicht gefunden.';
 				}
 			}
+		}
+		if ($schedule['type'] === 'sighting' && $location !== null) {
+			// Voraussichtliche Termine nach der Sichel-Prognose; gesendet wird erst nach der Bestätigung
+			$tz = new \DateTimeZone($schedule['timezone']);
+			$occurrences = [];
+			$k = MoonPhases::lunationAt(time() - 3 * 86400);
+			for ($i = 0; count($occurrences) < min($count, 4) && $i < 8; $i++) {
+				$conj = MoonPhases::phaseTimestamp($k + $i, MoonPhases::NEW);
+				$first = CrescentVisibility::firstEvening($conj, $location->latitude, $location->longitude, $tz);
+				$ts = $this->engine->sightingTime($schedule, $first['days'], $location, (int)($first['evening']['sunset'] ?? $conj) + 1800);
+				if ($ts > time()) {
+					$occurrences[] = $ts;
+				}
+			}
+			$summary .= ' – voraussichtlich (nach der Prognose)';
 		}
 		$sun = null;
 		if ($location !== null) {
@@ -866,6 +882,18 @@ class PostService {
 		if ($repost > 0) {
 			$out['repostDays'] = min($repost, 1095);
 		}
+		// nicht im Feed der Website zeigen
+		if (!empty($in['noFeed'])) {
+			$out['noFeed'] = true;
+		}
+		// erster Tag der Zählung bis Schawuot für {omer}
+		$omer = trim((string)($in['omerStart'] ?? ''));
+		if ($omer !== '') {
+			if (CivilDate::parse($omer) === null) {
+				throw new ValidationException('Ungültiges Datum für den Beginn der Zählung.');
+			}
+			$out['omerStart'] = $omer;
+		}
 		return $out;
 	}
 
@@ -1154,7 +1182,7 @@ class PostService {
 			} catch (InvalidScheduleException $e) {
 				throw new ValidationException($e->getMessage());
 			}
-			if ($enabled && $next === null && ($post->getScheduleArray()['type'] ?? '') !== 'follow') {
+			if ($enabled && $next === null && !ScheduleEngine::isTriggered($post->getScheduleArray())) {
 				throw new ValidationException('Für diesen Zeitplan gibt es keinen Termin in der Zukunft. Bitte Datum, Uhrzeit oder Enddatum prüfen.');
 			}
 			$post->setNextRun($next);

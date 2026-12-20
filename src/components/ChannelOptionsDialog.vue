@@ -208,6 +208,92 @@
 					</div>
 				</section>
 
+				<!-- Website-Feed und Klickzählung -->
+				<section v-else-if="section === 'web'" class="co__section">
+					<NcCheckboxRadioSwitch v-model="form.feed.enabled" type="switch" :disabled="!owner">
+						Gesendete Posts als Feed für die Website anbieten
+					</NcCheckboxRadioSwitch>
+					<p class="co__hint tp-muted">
+						Die Website zeigt dann die neuesten Posts dieses Kanals – als fertiges Element, als RSS oder als JSON.
+						Erreichbar ist der Feed nur über die geheime Adresse unten. Einzelne Posts lassen sich im Post-Editor ausnehmen;
+						Umfragen erscheinen nicht.
+					</p>
+					<template v-if="form.feed.enabled">
+						<div class="co__grid">
+							<label class="field">
+								<span>Anzahl Posts im Feed</span>
+								<input v-model.number="form.feed.limit"
+									type="number"
+									min="3"
+									max="50"
+									:disabled="!owner">
+							</label>
+							<NcCheckboxRadioSwitch v-model="form.feed.media" :disabled="!owner">
+								Bilder mitliefern
+							</NcCheckboxRadioSwitch>
+						</div>
+						<p v-if="dirty || !channel.feedUrls" class="tp-muted">
+							Nach dem Speichern erscheinen hier die Adressen zum Einbinden.
+						</p>
+						<template v-else>
+							<p class="co__label">
+								Auf der Website einbinden
+							</p>
+							<p class="co__hint tp-muted">
+								Diese zwei Zeilen an die Stelle der Seite setzen, an der die Posts erscheinen sollen. Farben lassen sich mit
+								den CSS-Variablen <code>--nj-braun</code>, <code>--nj-gold</code> und <code>--nj-creme</code> anpassen.
+							</p>
+							<div class="co__code">
+								<pre>{{ embedSnippet }}</pre>
+								<NcButton variant="tertiary" aria-label="Code kopieren" @click="copy(embedSnippet)">
+									<template #icon>
+										<IconCopy :size="18" />
+									</template>
+								</NcButton>
+							</div>
+							<div class="co__urls">
+								<div v-for="u in feedLinks" :key="u.label" class="co__url">
+									<span class="tp-muted">{{ u.label }}</span>
+									<a :href="u.url" target="_blank" rel="noopener noreferrer" class="co__link">{{ u.url }}</a>
+									<NcButton variant="tertiary" :aria-label="u.label + ' kopieren'" @click="copy(u.url)">
+										<template #icon>
+											<IconCopy :size="18" />
+										</template>
+									</NcButton>
+								</div>
+							</div>
+							<div v-if="feedItems.length" class="co__feedpreview">
+								<p class="co__label">
+									So sieht der Feed gerade aus
+								</p>
+								<article v-for="item in feedItems" :key="item.id" class="co__feeditem">
+									<time class="tp-muted">{{ fmtDate(item.timestamp) }}</time>
+									<p>{{ excerpt(item.text, 180) }}</p>
+								</article>
+							</div>
+							<div v-if="owner" class="co__row">
+								<NcButton variant="tertiary" @click="regenerateFeed">
+									<template #icon>
+										<IconRefresh :size="20" />
+									</template>
+									Neue geheime Adresse erzeugen
+								</NcButton>
+								<span class="tp-muted">Die bisherige Adresse funktioniert danach nicht mehr.</span>
+							</div>
+						</template>
+					</template>
+
+					<hr class="co__sep">
+					<NcCheckboxRadioSwitch v-model="form.clicks" type="switch" :disabled="!owner">
+						Klicks auf Knöpfe zählen
+					</NcCheckboxRadioSwitch>
+					<p class="co__hint tp-muted">
+						Links in Knöpfen führen dann über eine kurze Weiterleitung dieser Nextcloud. In der Auswertung steht, wie oft
+						jeder Knopf angeklickt wurde. Gespeichert wird nur die Zahl – nichts über die Person. Die Nextcloud muss dafür
+						aus dem Internet erreichbar sein.
+					</p>
+				</section>
+
 				<!-- Prüfung -->
 				<section v-else-if="section === 'health'" class="co__section">
 					<p class="co__hint tp-muted">
@@ -297,11 +383,13 @@ import IconRefresh from 'vue-material-design-icons/Refresh.vue'
 import IconSave from 'vue-material-design-icons/ContentSave.vue'
 import IconShield from 'vue-material-design-icons/ShieldCheck.vue'
 import IconTable from 'vue-material-design-icons/FileTableOutline.vue'
+import IconWeb from 'vue-material-design-icons/Web.vue'
+import IconCopy from 'vue-material-design-icons/ContentCopy.vue'
 
 import ButtonsEditor from './ButtonsEditor.vue'
 import { api, blobErrorMessage, errorMessage, saveBlob } from '../api.js'
 import { POSITIONS, TRANSLATIONS } from '../store.js'
-import { fmtRelative } from '../utils.js'
+import { excerpt, fmtRelative } from '../utils.js'
 
 const props = defineProps({
 	open: { type: Boolean, default: false },
@@ -317,6 +405,7 @@ const allSections = [
 	{ id: 'images', label: 'Bilder und Anpinnen', icon: IconImage, owner: true },
 	{ id: 'values', label: 'Wertetabelle', icon: IconTable, owner: true },
 	{ id: 'index', label: 'Themenverzeichnis', icon: IconIndex, owner: true },
+	{ id: 'web', label: 'Website und Klicks', icon: IconWeb, owner: true },
 	{ id: 'health', label: 'Kanal-Prüfung', icon: IconShield, owner: false },
 	{ id: 'archive', label: 'Jahresarchiv', icon: IconArchive, owner: false },
 ]
@@ -332,6 +421,8 @@ const form = reactive({
 	unpinPrevious: true,
 	valuesFile: null,
 	index: { enabled: false, title: '' },
+	feed: { enabled: false, limit: 20, media: true },
+	clicks: false,
 })
 const targetChoice = ref('bibleserver:SLT')
 const snapshot = ref('')
@@ -353,7 +444,10 @@ function reset() {
 		unpinPrevious: o.unpinPrevious !== false,
 		valuesFile: o.valuesFile ? { ...o.valuesFile } : null,
 		index: { enabled: !!o.index?.enabled, title: o.index?.title || '' },
+		feed: { enabled: !!o.feed?.enabled, limit: o.feed?.limit || 20, media: o.feed?.media !== false },
+		clicks: !!o.clicks?.enabled,
 	})
+	feedItems.value = []
 	targetChoice.value = target.startsWith('bibleserver:') ? target : 'custom'
 	health.value = props.channel?.health || null
 	snapshot.value = JSON.stringify({ ...form, targetChoice: targetChoice.value })
@@ -372,7 +466,59 @@ watch(section, (s) => {
 	if (s === 'values' && form.valuesFile && values.value === null) {
 		loadValues()
 	}
+	if (s === 'web' && form.feed.enabled && props.channel?.feedUrls && feedItems.value.length === 0) {
+		loadFeed()
+	}
 })
+
+// ---- Website-Feed ----
+const feedItems = ref([])
+const embedSnippet = computed(() => {
+	const u = props.channel?.feedUrls
+	if (!u) {
+		return ''
+	}
+	const close = '<' + '/script>'
+	return `<script src="${u.script}" defer>${close}\n<nj-telegram-feed src="${u.json}" anzahl="5"></nj-telegram-feed>`
+})
+const feedLinks = computed(() => {
+	const u = props.channel?.feedUrls
+	return u ? [{ label: 'JSON', url: u.json }, { label: 'RSS', url: u.rss }] : []
+})
+
+async function loadFeed() {
+	try {
+		feedItems.value = (await api.feedPreview(props.channel.id)).items || []
+	} catch (e) {
+		feedItems.value = []
+	}
+}
+
+async function copy(text) {
+	try {
+		await navigator.clipboard.writeText(text)
+		showSuccess('Kopiert')
+	} catch (e) {
+		showError('Kopieren nicht möglich – bitte von Hand markieren.')
+	}
+}
+
+async function regenerateFeed() {
+	if (!window.confirm('Neue geheime Adresse erzeugen? Websites mit der bisherigen Adresse zeigen dann keine Posts mehr, bis sie angepasst sind.')) {
+		return
+	}
+	try {
+		const saved = await api.updateChannel(props.channel.id, { options: { feed: { ...form.feed, regenerate: true } }, verify: false })
+		emit('saved', saved)
+		showSuccess('Neue Adresse erzeugt')
+	} catch (e) {
+		showError(errorMessage(e))
+	}
+}
+
+function fmtDate(ts) {
+	return new Date(ts * 1000).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+}
 
 const exampleUrl = computed(() => {
 	const target = targetChoice.value === 'custom' ? form.customTarget : targetChoice.value
@@ -454,6 +600,8 @@ function optionsPayload() {
 		watermark: form.watermark,
 		valuesFile: form.valuesFile,
 		index: form.index,
+		feed: form.feed,
+		clicks: { enabled: form.clicks },
 	}
 }
 
@@ -679,6 +827,58 @@ async function downloadArchive() {
 	color: var(--color-primary-element);
 	text-decoration: underline;
 	overflow-wrap: anywhere;
+}
+.co__sep {
+	width: 100%;
+	margin: 8px 0;
+	border: 0;
+	border-top: 1px solid var(--color-border);
+}
+.co__code {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	padding: 10px 12px;
+	border-radius: var(--border-radius-element, 8px);
+	background: var(--color-background-dark);
+}
+.co__code pre {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-family: var(--font-face-monospace, monospace);
+	font-size: 0.85em;
+}
+.co__urls {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.co__url {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.92em;
+}
+.co__feedpreview {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.co__feeditem {
+	padding: 8px 12px;
+	border-left: 3px solid var(--color-primary-element);
+	background: var(--color-background-hover);
+	border-radius: 0 var(--border-radius-element, 8px) var(--border-radius-element, 8px) 0;
+}
+.co__feeditem time {
+	font-size: 0.85em;
+}
+.co__feeditem p {
+	margin: 2px 0 0;
 }
 @media (max-width: 700px) {
 	.co {

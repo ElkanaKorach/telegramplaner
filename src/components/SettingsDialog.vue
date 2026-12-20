@@ -102,6 +102,47 @@
 			</p>
 		</NcAppSettingsSection>
 
+		<NcAppSettingsSection id="tp-report" name="Wochenbericht">
+			<p class="tp-muted settings__intro">
+				Einmal in der Woche eine kurze Zusammenfassung deiner Kanäle: neue Abonnenten, gesendete Posts, Reaktionen,
+				der beliebteste Post und was schiefging.
+			</p>
+			<div class="settings__grid">
+				<label class="settings__field">
+					<span class="settings__label">Zustellen</span>
+					<select v-model="report.mode">
+						<option value="off">Nicht senden</option>
+						<option value="telegram">Per Telegram</option>
+						<option value="nextcloud">Als Nextcloud-Benachrichtigung</option>
+						<option value="both">Beides</option>
+					</select>
+				</label>
+				<label class="settings__field">
+					<span class="settings__label">Am</span>
+					<select v-model.number="report.weekday" :disabled="report.mode === 'off'">
+						<option v-for="(d, i) in weekdayNames" :key="i" :value="i + 1">{{ d }}</option>
+					</select>
+				</label>
+				<label class="settings__field">
+					<span class="settings__label">Ab</span>
+					<select v-model.number="report.hour" :disabled="report.mode === 'off'">
+						<option v-for="h in 24" :key="h" :value="h - 1">{{ String(h - 1).padStart(2, '0') }}:00 Uhr</option>
+					</select>
+				</label>
+			</div>
+			<p v-if="report.mode === 'telegram' && bots && !bots.some(b => b.linked)" class="settings__error">
+				Für Telegram bitte oben dein Konto mit einem Bot verbinden – sonst kommt der Bericht als Nextcloud-Benachrichtigung.
+			</p>
+			<div class="settings__row">
+				<NcButton variant="primary" :disabled="reportSaving" @click="saveReport">
+					Speichern
+				</NcButton>
+				<NcButton :disabled="reportSaving" @click="sendReportNow">
+					Jetzt einen Bericht senden
+				</NcButton>
+			</div>
+		</NcAppSettingsSection>
+
 		<NcAppSettingsSection id="tp-places" name="Orte">
 			<p class="tp-muted settings__intro">
 				Für Platzhalter wie <code>{sonnenuntergang:Jerusalem}</code> in einem Post, z. B. für Mitglieder an verschiedenen Orten.
@@ -224,6 +265,7 @@ watch(() => store.settingsOpen, (open) => {
 		sync()
 		loadTelegram()
 		loadPlaces()
+		loadReport()
 	}
 }, { immediate: true })
 
@@ -282,6 +324,45 @@ async function unlink(bot) {
 		showSuccess('Verbindung getrennt')
 	} catch (e) {
 		showError(errorMessage(e))
+	}
+}
+
+// ---- Wochenbericht ------------------------------------------------------------------
+
+const weekdayNames = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+const report = reactive({ mode: 'off', weekday: 7, hour: 18 })
+const reportSaving = ref(false)
+
+async function loadReport() {
+	try {
+		Object.assign(report, await api.report())
+	} catch {
+		// nicht kritisch
+	}
+}
+
+async function saveReport() {
+	reportSaving.value = true
+	try {
+		Object.assign(report, await api.saveReport({ ...report }))
+		showSuccess(report.mode === 'off' ? 'Wochenbericht ausgeschaltet' : 'Wochenbericht eingerichtet')
+	} catch (e) {
+		showError(errorMessage(e))
+	} finally {
+		reportSaving.value = false
+	}
+}
+
+async function sendReportNow() {
+	reportSaving.value = true
+	try {
+		await api.saveReport({ ...report })
+		await api.sendReport()
+		showSuccess('Bericht gesendet')
+	} catch (e) {
+		showError(errorMessage(e))
+	} finally {
+		reportSaving.value = false
 	}
 }
 
@@ -499,5 +580,13 @@ code {
 	.settings__grid {
 		grid-template-columns: 1fr;
 	}
+}
+.settings__field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.settings__field select {
+	margin: 0;
 }
 </style>

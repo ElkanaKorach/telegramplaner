@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
  * Verbinden von Konten, Freigeben und Ablehnen per Knopf, Stimmen bei Umfragen.
  */
 class UpdateService {
-	private const ALLOWED = ['message', 'callback_query', 'poll'];
+	private const ALLOWED = ['message', 'callback_query', 'poll', 'message_reaction', 'message_reaction_count'];
 	private const REJECT_MARK = 'Grund für die Ablehnung';
 
 	public function __construct(
@@ -30,6 +30,8 @@ class UpdateService {
 		private PollService $polls,
 		private ChannelMapper $channelMapper,
 		private AccessService $access,
+		private StatsService $stats,
+		private SightingService $sightings,
 		private IConfig $config,
 		private LoggerInterface $logger,
 	) {
@@ -93,6 +95,14 @@ class UpdateService {
 			$this->polls->updateFromTelegram($update['poll']);
 			return;
 		}
+		if (isset($update['message_reaction_count'])) {
+			$this->stats->reactionCount((array)$update['message_reaction_count']);
+			return;
+		}
+		if (isset($update['message_reaction'])) {
+			$this->stats->reactionChange((array)$update['message_reaction']);
+			return;
+		}
 		if (isset($update['callback_query'])) {
 			$this->callback($botId, $bot['token'], $update['callback_query']);
 			return;
@@ -144,6 +154,19 @@ class UpdateService {
 		$data = (string)($q['data'] ?? '');
 		$chatId = (string)($q['from']['id'] ?? '');
 		$userId = $this->links->userForChat($botId, $chatId);
+		if (preg_match('/^sg:(\d+):(\d+):(y|n)$/', $data, $sg)) {
+			if ($userId === null) {
+				$this->answer($token, $q['id'], 'Bitte zuerst in Nextcloud verbinden.', true);
+				return;
+			}
+			try {
+				$text = $this->sightings->answerFromTelegram((int)$sg[1], (int)$sg[2], $sg[3] === 'y', $userId, $q, $token);
+			} catch (\Throwable $e) {
+				$text = mb_substr('Nicht gespeichert: ' . $e->getMessage(), 0, 190);
+			}
+			$this->answer($token, $q['id'], $text, true);
+			return;
+		}
 		if (!preg_match('/^(ap|rj):(\d+):(\d+):(\d+)$/', $data, $m)) {
 			$this->answer($token, $q['id'], '');
 			return;

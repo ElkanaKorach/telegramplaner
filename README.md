@@ -147,6 +147,12 @@ Im Text eines Posts werden beim Senden ersetzt (bezogen auf den Termin und die Z
 | `{vers_text}`, `{vers_stelle}`, `{vers_uebersetzung}` | nur Text, nur Stelle („Johannes 3,16“), nur Übersetzung |
 | `{vers:Joh 3,16}`, `{vers_text:Ps 23,1-3}` | fester Vers, unabhängig von der Versliste |
 | `{zufall}` | Text aus der Zufallssammlung des Posts |
+| `{parascha}`, `{parascha_hebr}` | Wochenabschnitt des Sabbats am oder nach dem Sendetag, z. B. „Wajigasch“ / „ויגש“ (Leseplan je Kanal, siehe Abschnitt 13b) |
+| `{parascha_stellen}`, `{parascha_vers}` | Umfang („1. Mose 44,18 – 47,27“) bzw. erster Vers aus der mitgelieferten Bibel |
+| `{parascha_datum}`, `{parascha_naechste}` | Datum dieses Sabbats bzw. Abschnitt der Woche danach; `{parascha:israel}` erzwingt die Einteilung in Israel |
+| `{omer}` | „Heute ist der 12. Tag der Zählung – das sind 1 Woche und 5 Tage.“ (Beginn am Kanal oder `{omer:2027-03-28}`) |
+| `{omer_tag}`, `{omer_wochen}`, `{omer_rest}` | nur die Zahl, „1 Woche und 5 Tage“, Tage bis Schawuot |
+| `{bibl_monat}`, `{monatstag}`, `{sichtung_datum}` | nach der letzten bestätigten Neumond-Sichtung: „10. Monat“, Tag im Monat, Abend der Sichtung |
 
 ## 7. Sammlungen: Vers des Tages und Zufall
 
@@ -252,13 +258,40 @@ Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen be
 
 ## 13. Oberfläche (ab Version 1.6)
 
-- **Menü in drei Gruppen:** *Planen* (Demnächst, Woche, Alle Posts, Zur Freigabe, Tagesvorschau, Verlauf), *Inhalte* (Vorlagen, Sammlungen, Veranstaltungen, Umfragen), *Einrichten* (Kanäle, Agenten).
+- **Menü in drei Gruppen:** *Planen* (Demnächst, Woche, Alle Posts, Zur Freigabe, Tagesvorschau, Verlauf, Auswertung), *Inhalte* (Biblischer Kalender, Vorlagen, Sammlungen, Veranstaltungen, Umfragen), *Einrichten* (Kanäle, Agenten).
 - **Hinweisleiste:** Läuft der Versand nicht oder ist seit dem letzten Blick in den Verlauf etwas fehlgeschlagen oder verpasst worden, steht oben in jeder Ansicht ein Hinweis mit Sprung zum Verlauf (für Administratoren zur Verwaltung). Am Menüpunkt *Verlauf* zeigt eine Zahl, wie viele es sind.
 - **Demnächst** als Zeitleiste: *Überfällig* (mit „Jetzt senden“), *Heute*, *Morgen*, *Diese Woche*, *Nächste Woche*, danach Monate. Jeder Termin mit Uhrzeit, Kanalfarbe, Textanfang und relativer Zeit („in 3 Std.“). Die Sichel-Prognose ist eine aufklappbare Zeile.
 - **Woche:** Kalender mit Stundenraster, Sonnenuntergang als Linie und der aktuellen Uhrzeit. Einmalige Posts lassen sich per Ziehen auf einen anderen Tag oder eine andere Uhrzeit verschieben (15-Minuten-Schritte); gesendete und verpasste Posts der laufenden Woche sind mit eingezeichnet.
 - **Alle Posts** als Karten: Kanalfarbe, Textauszug, Vorschaubild, Zeitplan, nächster Termin in Worten. Überfällige Posts sind rot markiert und lassen sich direkt senden.
 - **Verlauf** nach Tagen gruppiert, mit Symbol je Ergebnis. Verpasste und fehlgeschlagene Sendungen lassen sich direkt „Jetzt senden“ oder „Erneut planen“.
 - **Kanalfarben:** Jeder Kanal hat eine feste Farbe, die überall wiederkehrt (Listen, Woche, Vorschau).
+
+## 13b. Neu in Version 1.7
+
+**Biblischer Kalender** (Menü *Inhalte*) – je Kanal:
+
+- **Neumond-Sichtung bestätigen.** Am Abend der Sichel-Prognose (einstellbar: bei Sonnenuntergang bis 2 Std. danach) fragt der Bot die zuständigen Personen in Telegram: „Ja, gesehen“ oder „Nein“. Bei „Ja“ gehen alle Posts mit dem Zeitplan *Nach der Sichtung* raus – sofort oder z. B. „am Tag danach, 08:00“. Bei „Nein“ fragt er am nächsten Abend wieder (höchstens 1–3 Abende), danach lässt sich die Sichtung in der App nachtragen. Gefragt werden der Eigentümer und alle mit dem Recht „Freigeben“ oder ausgewählte Personen; wer Telegram nicht verbunden hat, bekommt eine Nextcloud-Benachrichtigung. Die Monate werden mitgezählt (`{bibl_monat}`) und lassen sich korrigieren, z. B. für einen 13. Monat.
+- **Zählung bis Schawuot.** Tag der ersten Zählung eintragen; `{omer}` zählt dann in allen Posts des Kanals. „Täglichen Post anlegen“ erzeugt einen Post für 50 Tage, 20 Minuten nach Sonnenuntergang (anpassbar).
+- **Wochenabschnitt.** Leseplan wählen: *üblicher Zyklus* (außerhalb Israels oder in Israel – nachgebildet mit der festen jüdischen Kalenderrechnung, geprüft gegen die veröffentlichten Lesepläne) oder *eigener Leseplan* ohne festen Kalender: ab einem gewählten Sabbat Woche für Woche, mit selbst gewählten Doppelabschnitten und Pausen.
+
+**Auswertung** (Menü *Planen*):
+
+- Abonnenten je Tag (einmal täglich abgefragt) mit Kurve, Reaktionen je Post und je Emoji, die stärksten Posts, Klicks auf Knöpfe.
+- **Beste Sendezeit:** durchschnittliche Reaktionen nach Wochentag und Tageszeit; im Post-Editor steht ein kurzer Hinweis darauf.
+- Telegram liefert Bots keine Aufrufzahlen („👁“). Reaktionen bekommt der Bot nur als Administrator; in Kanälen sind sie anonym – gespeichert werden nur Anzahlen.
+
+**Klicks zählen** (*Kanal → Optionen → Website und Klicks*): Links in Knöpfen führen über eine kurze Weiterleitung dieser Nextcloud (`…/apps/telegramplaner/l/…`). Gezählt wird nur die Zahl je Knopf und Tag. Die Nextcloud muss dafür aus dem Internet erreichbar sein; die Adresse wird beim Einschalten aus dem Browser übernommen.
+
+**Feed für die Website** (ebenda): Die zuletzt gesendeten Posts als JSON, RSS oder als fertiges Element:
+
+```html
+<script src="https://cloud.example.org/index.php/apps/telegramplaner/feed/einbetten.js" defer></script>
+<nj-telegram-feed src="https://cloud.example.org/index.php/apps/telegramplaner/feed/SCHLUESSEL/json" anzahl="5"></nj-telegram-feed>
+```
+
+Attribute: `anzahl`, `thema` (nur Posts mit diesem Thema), `schema="hell|dunkel|auto"`, `ohne-kopf`, `titel`. Farben per CSS: `--nj-braun`, `--nj-gold`, `--nj-creme`. Der Feed ist nur über die geheime Adresse erreichbar; einzelne Posts lassen sich im Editor mit „Nicht auf der Website zeigen“ ausnehmen.
+
+**Wochenbericht** (*Einstellungen → Wochenbericht*): einmal in der Woche Abonnenten, Posts, Reaktionen, der beliebteste Post und Probleme – per Telegram und/oder als Nextcloud-Benachrichtigung.
 
 ## 13a. Neu in Version 1.3
 

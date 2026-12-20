@@ -81,11 +81,31 @@ class Notifier implements INotifier {
 				$notification->setParsedSubject('Telegram-Planer ' . (string)($p['version'] ?? '') . ' ist verfügbar');
 				$notification->setParsedMessage('Installiert ist ' . (string)($p['installed'] ?? '') . '. In der Verwaltung unter „Telegram-Planer“ lässt sich die App mit einem Klick aktualisieren.');
 				break;
+			case 'sighting_question':
+				$notification->setParsedSubject('Neumond-Sichtung: Wurde die erste Sichel am ' . (string)($p['date'] ?? '') . ' gesehen?');
+				$notification->setParsedMessage('Kanal: ' . (string)($p['channel'] ?? '') . '. Bitte im Telegram-Planer unter „Kalender“ oder per Knopf in Telegram bestätigen.');
+				break;
+			case 'sighting_seen':
+				$notification->setParsedSubject((string)($p['by'] ?? '') . ' hat die Neumond-Sichtung vom ' . (string)($p['date'] ?? '') . ' bestätigt');
+				$notification->setParsedMessage('Kanal: ' . (string)($p['channel'] ?? '') . '. Posts „nach bestätigter Sichtung“ sind eingeplant.');
+				break;
+			case 'sighting_expired':
+				$notification->setParsedSubject('Neumond-Sichtung: bisher keine Bestätigung');
+				$notification->setParsedMessage('Kanal: ' . (string)($p['channel'] ?? '') . '. Zuletzt gefragt für ' . (string)($p['date'] ?? '') . '. Eine spätere Sichtung lässt sich unter „Kalender“ eintragen.');
+				break;
+			case 'weekly_report':
+				$notification->setParsedSubject('Wochenbericht ' . (string)($p['range'] ?? ''));
+				$notification->setParsedMessage((string)($p['summary'] ?? ''));
+				break;
 			default:
 				throw $this->unknown();
 		}
 
-		if ($notification->getObjectType() === 'update') {
+		if ($notification->getObjectType() === 'sighting') {
+			$notification->setLink($this->url->linkToRouteAbsolute('telegramplaner.page.indexview', ['view' => 'calendar']));
+		} elseif ($notification->getObjectType() === 'report') {
+			$notification->setLink($this->url->linkToRouteAbsolute('telegramplaner.page.indexview', ['view' => 'stats']));
+		} elseif ($notification->getObjectType() === 'update') {
 			$notification->setLink($this->url->linkToRouteAbsolute('settings.AdminSettings.index', ['section' => Application::APP_ID]));
 		} elseif ($notification->getObjectType() === 'channel') {
 			$notification->setLink($this->url->linkToRouteAbsolute('telegramplaner.page.indexview', ['view' => 'channels']));

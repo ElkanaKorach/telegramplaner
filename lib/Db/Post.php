@@ -223,7 +223,9 @@ class Post extends Entity implements JsonSerializable {
 			return 'paused';
 		}
 		if ($this->nextRun === null) {
-			return 'done';
+			// Folgeposts und Posts nach der Sichtung warten auf ihren Auslöser
+			$type = $this->getScheduleArray()['type'] ?? '';
+			return $type === 'follow' || $type === 'sighting' ? 'waiting' : 'done';
 		}
 		return $this->retryCount > 0 ? 'retry' : 'scheduled';
 	}

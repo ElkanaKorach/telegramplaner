@@ -33,6 +33,9 @@ class ChannelService {
 		private ApprovalService $approvals,
 		private \OCP\Files\IRootFolder $rootFolder,
 		private \OCA\TelegramPlaner\Db\Store $store,
+		private LinkService $links,
+		private FeedService $feeds,
+		private LocationResolver $locations,
 	) {
 	}
 
@@ -40,9 +43,10 @@ class ChannelService {
 	 * Zusatzdaten eines Kanals entfernen (Reihen, Ereignisse, Papierkorb, Umfragen, geplante Aktionen).
 	 */
 	public function purgeChannelData(int $channelId): void {
-		foreach (['tgp_series', 'tgp_events', 'tgp_trash', 'tgp_polls', 'tgp_actions'] as $table) {
+		foreach (['tgp_series', 'tgp_events', 'tgp_trash', 'tgp_polls', 'tgp_actions', 'tgp_members', 'tgp_reactions', 'tgp_sightings'] as $table) {
 			$this->store->delete($table, ['channel_id' => $channelId]);
 		}
+		$this->links->deleteChannel($channelId);
 	}
 
 	/**
@@ -533,6 +537,57 @@ class ChannelService {
 			$stages = $this->approvals->normalizeStages($channel, $in['approvalStages']);
 			$opts['approvalStages'] = $stages !== [] ? $stages : null;
 		}
+		// Leseplan für {parascha}
+		if (array_key_exists('parasha', $in)) {
+			try {
+				$plan = \OCA\TelegramPlaner\Schedule\Parasha::normalizePlan($in['parasha']);
+			} catch (\InvalidArgumentException $e) {
+				throw new ValidationException($e->getMessage());
+			}
+			$opts['parasha'] = $plan === ['mode' => 'diaspora'] ? null : $plan;
+		}
+		// Erster Tag der Zählung bis Schawuot
+		if (array_key_exists('omerStart', $in)) {
+			$start = trim((string)$in['omerStart']);
+			if ($start !== '' && \OCA\TelegramPlaner\Schedule\CivilDate::parse($start) === null) {
+				throw new ValidationException('Bitte für die Zählung ein gültiges Datum angeben.');
+			}
+			$opts['omerStart'] = $start !== '' ? $start : null;
+		}
+		// Neumond-Sichtung bestätigen
+		if (array_key_exists('sighting', $in)) {
+			$sg = is_array($in['sighting']) ? $in['sighting'] : [];
+			if (!empty($sg['enabled']) && $this->locations->forChannel($channel->getId(), $channel->getUserId() ?: $userId) === null
+				&& Location::fromValues($channel->getLatitude(), $channel->getLongitude()) === null) {
+				throw new ValidationException('Für die Neumond-Sichtung braucht der Kanal einen Standort (Kanal-Einstellungen oder persönliche Einstellungen).');
+			}
+			$confirmers = [];
+			foreach ((array)($sg['confirmers'] ?? []) as $uid) {
+				$uid = trim((string)$uid);
+				if ($uid !== '' && $this->userManager->userExists($uid)) {
+					$confirmers[] = $uid;
+				}
+			}
+			$opts['sighting'] = $sg === [] ? null : [
+				'enabled' => !empty($sg['enabled']),
+				'askMinutes' => max(0, min(180, (int)($sg['askMinutes'] ?? 30))),
+				'maxEvenings' => max(1, min(3, (int)($sg['maxEvenings'] ?? 2))),
+				'confirmers' => array_values(array_unique(array_slice($confirmers, 0, 20))),
+			];
+		}
+		// Klicks auf Knöpfe zählen; die Adresse der Weiterleitung wird beim Einschalten im Browser ermittelt
+		if (array_key_exists('clicks', $in)) {
+			$enabled = is_array($in['clicks']) && !empty($in['clicks']['enabled']);
+			$base = $enabled ? $this->links->currentBase() : null;
+			if ($enabled && !LinkService::validBase((string)$base)) {
+				throw new ValidationException('Die Adresse dieser Nextcloud konnte nicht ermittelt werden.');
+			}
+			$opts['clicks'] = $enabled ? ['enabled' => true, 'base' => $base] : null;
+		}
+		// Feed für die Website
+		if (array_key_exists('feed', $in)) {
+			$opts['feed'] = $this->feeds->normalize($in['feed'], is_array($opts['feed'] ?? null) ? $opts['feed'] : null);
+		}
 		$channel->setOptionsArray($opts);
 	}
 
@@ -575,6 +630,7 @@ class ChannelService {
 			'tokenHint' => '',
 			'shares' => [],
 			'teamSize' => 0,
+			'feedUrls' => null,
 		];
 		$shares = $this->shares->findByChannel($channel->getId());
 		$extra['teamSize'] = count($shares);
@@ -594,6 +650,9 @@ class ChannelService {
 					: $this->access->groupName($s->getShareWith()),
 				'role' => $s->getRole(),
 			], $shares);
+		}
+		if ($isOwner || $role === AccessService::MODERATOR) {
+			$extra['feedUrls'] = $this->feeds->urls($channel);
 		}
 		$channel->setExtra($extra);
 		return $channel;

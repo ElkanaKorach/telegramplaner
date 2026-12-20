@@ -113,6 +113,21 @@ export const api = {
 	log: (params) => axios.get(base('/log'), { params }).then(r => r.data),
 	status: () => axios.get(base('/status')).then(r => r.data),
 	logSeen: () => axios.post(base('/log/seen')).then(r => r.data),
+
+	// Auswertung, biblischer Kalender, Wochenbericht, Feed
+	stats: (channelId, days = 90) => axios.get(base('/stats'), { params: { channelId, days } }).then(r => r.data),
+	bestTime: (channelId) => axios.get(base('/stats/best'), { params: { channelId } }).then(r => r.data),
+	refreshMembers: () => axios.post(base('/stats/members')).then(r => r.data),
+	calendar: (channelId) => axios.get(base('/calendar'), { params: { channelId } }).then(r => r.data),
+	parashaPreview: (plan, from = null, count = 8) => axios.post(base('/calendar/parasha'), { plan, from, count }).then(r => r.data),
+	sightingConfirm: (channelId, id, date, monthNo = null, trigger = true) => axios.post(base(`/calendar/${channelId}/sightings/${id}/confirm`), { date, monthNo, trigger }).then(r => r.data),
+	sightingDecline: (channelId, id, date) => axios.post(base(`/calendar/${channelId}/sightings/${id}/decline`), { date }).then(r => r.data),
+	sightingReset: (channelId, id) => axios.post(base(`/calendar/${channelId}/sightings/${id}/reset`)).then(r => r.data),
+	sightingMonth: (channelId, id, monthNo) => axios.put(base(`/calendar/${channelId}/sightings/${id}/month`), { monthNo }).then(r => r.data),
+	report: () => axios.get(base('/report')).then(r => r.data),
+	saveReport: (data) => axios.put(base('/report'), data).then(r => r.data),
+	sendReport: () => axios.post(base('/report/send')).then(r => r.data),
+	feedPreview: (channelId) => axios.get(base(`/channels/${channelId}/feed`)).then(r => r.data),
 	clearLog: () => axios.delete(base('/log')).then(r => r.data),
 
 	// Einstellungen

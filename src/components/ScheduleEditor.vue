@@ -144,6 +144,22 @@
 				</p>
 			</template>
 
+			<template v-else-if="s.type === 'sighting'">
+				<div class="inline">
+					<span>Gesendet wird</span>
+					<select v-model.number="s.dayOffset" aria-label="Abstand zur Sichtung">
+						<option v-for="o in sightingOffsets" :key="o.value" :value="o.value">
+							{{ o.label }}
+						</option>
+					</select>
+				</div>
+				<p class="hint">
+					Der Post wartet, bis jemand die erste Sichel bestätigt – per Knopf in Telegram oder unter „Biblischer Kalender“.
+					Wird sie an einem Abend nicht gesehen, verschiebt sich alles um einen Tag. Die Neumond-Sichtung muss für den Kanal
+					eingeschaltet sein.
+				</p>
+			</template>
+
 			<template v-else-if="s.type === 'moon'">
 				<div class="field">
 					<span class="field__label">Mondphase</span>
@@ -201,13 +217,17 @@
 		<!-- Uhrzeit -->
 		<div v-if="s.type !== 'follow'" class="schedule__time">
 			<NcRadioGroup v-model="s.timeMode" label="Uhrzeit">
+				<NcRadioGroupButton v-if="s.type === 'sighting' && !s.dayOffset" value="immediate" label="Sofort" />
 				<NcRadioGroupButton value="fixed" label="Feste Uhrzeit" />
 				<NcRadioGroupButton value="sunrise" label="Sonnenaufgang" />
 				<NcRadioGroupButton value="sunset" label="Sonnenuntergang" />
 				<NcRadioGroupButton v-if="s.type === 'moon' && s.moonPhase !== 'crescent'" value="moment" label="Exakter Zeitpunkt" />
 			</NcRadioGroup>
 
-			<div v-if="s.timeMode === 'fixed'" class="inline">
+			<p v-if="s.timeMode === 'immediate'" class="hint">
+				Direkt nachdem die Sichtung bestätigt wurde.
+			</p>
+			<div v-else-if="s.timeMode === 'fixed'" class="inline">
 				<span>um</span>
 				<input v-model="s.time" type="time" required aria-label="Uhrzeit">
 				<span>Uhr</span>
@@ -248,7 +268,7 @@
 		</div>
 
 		<!-- Zeitraum -->
-		<details v-if="s.type !== 'once' && s.type !== 'follow'" class="schedule__range" :open="rangeOpen">
+		<details v-if="s.type !== 'once' && s.type !== 'follow' && s.type !== 'sighting'" class="schedule__range" :open="rangeOpen">
 			<summary>Zeitraum, Anzahl und Zeitzone</summary>
 			<div class="range-grid">
 				<label class="field">
@@ -283,7 +303,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcRadioGroup from '@nextcloud/vue/components/NcRadioGroup'
@@ -297,6 +317,13 @@ import { store } from '../store.js'
 import { fmtDateTimeShort, fmtTime, MONTHS, todayIso, WEEKDAYS } from '../utils.js'
 
 const s = defineModel({ type: Object, required: true })
+
+// „Sofort“ gibt es nur am Abend der Sichtung
+watch(() => s.value.dayOffset, (d) => {
+	if (s.value.type === 'sighting' && d > 0 && s.value.timeMode === 'immediate') {
+		s.value.timeMode = 'fixed'
+	}
+})
 const props = defineProps({
 	/** Ort, der für diesen Post gilt (Kanal, sonst persönlich, sonst Administration) */
 	location: { type: Object, default: null },
@@ -313,6 +340,14 @@ const types = [
 	{ id: 'yearly', label: 'Jährlich', hint: 'z. B. jedes Jahr am 1. April' },
 	{ id: 'moon', label: 'Mondphase', hint: 'Neumond, erste Sichel, Vollmond' },
 	{ id: 'follow', label: 'Nach einem Post', hint: 'z. B. 2 Std. nach der Ankündigung' },
+	{ id: 'sighting', label: 'Nach der Sichtung', hint: 'wenn die erste Sichel bestätigt ist' },
+]
+
+const sightingOffsets = [
+	{ value: 0, label: 'am Abend der Sichtung' },
+	{ value: 1, label: 'am Tag danach (1. Tag des Monats)' },
+	...Array.from({ length: 14 }, (_, i) => ({ value: i + 2, label: `${i + 2} Tage danach` })),
+	{ value: 29, label: '29 Tage danach' },
 ]
 
 const phases = [
@@ -417,6 +452,14 @@ function intervalOptions(type) {
 function setType(type) {
 	s.value.type = type
 	if (type !== 'moon' && s.value.timeMode === 'moment') {
+		s.value.timeMode = 'fixed'
+	}
+	if (type === 'sighting') {
+		s.value.dayOffset = s.value.dayOffset ?? 0
+		if (!s.value.dayOffset) {
+			s.value.timeMode = 'immediate'
+		}
+	} else if (s.value.timeMode === 'immediate') {
 		s.value.timeMode = 'fixed'
 	}
 	if (type === 'follow' && s.value.delayMinutes === undefined) {

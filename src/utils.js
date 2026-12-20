@@ -83,6 +83,7 @@ export const STATE_LABELS = {
 	draft: 'Entwurf',
 	submitted: 'Eingereicht',
 	done: 'Abgeschlossen',
+	waiting: 'Wartet',
 	retry: 'Neuer Versuch geplant',
 }
 

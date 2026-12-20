@@ -44,6 +44,8 @@ class SenderService {
 		private CountdownService $countdown,
 		private CollectionService $collectionService,
 		private CollectionMapper $collectionMapper,
+		private CalendarService $calendar,
+		private LinkService $links,
 		private Store $store,
 		private IRootFolder $rootFolder,
 		private LoggerInterface $logger,
@@ -102,6 +104,7 @@ class SenderService {
 			$this->series->resolver($seriesInfo, $html),
 			$this->eventResolver($event, $html),
 			$this->valuesResolver($channel, $html),
+			$this->calendar->resolver($channel, $post, $occurrence, $timezone, $html),
 		];
 		$resolver = static function (string $key, ?string $arg) use ($resolvers): ?string {
 			foreach ($resolvers as $r) {
@@ -171,9 +174,10 @@ class SenderService {
 	/**
 	 * Knöpfe unter der Nachricht: zuerst die des Posts, dann die der Kanal-Fußzeile.
 	 */
-	public function replyMarkup(Post $post, ?Channel $channel): ?array {
+	public function replyMarkup(Post $post, ?Channel $channel, bool $track = false): ?array {
 		$rows = [];
-		$add = static function (array $buttons) use (&$rows): void {
+		$track = $track && $channel !== null && $this->links->enabled($channel);
+		$add = function (array $buttons) use (&$rows, $track, $post, $channel): void {
 			$row = [];
 			foreach ($buttons as $b) {
 				$text = trim((string)($b['text'] ?? ''));
@@ -184,6 +188,13 @@ class SenderService {
 				if (!empty($b['newRow']) && $row !== []) {
 					$rows[] = $row;
 					$row = [];
+				}
+				if ($track) {
+					try {
+						$url = $this->links->wrap($channel, $post->getId() !== null ? $post : null, $url, $text);
+					} catch (\Throwable $e) {
+						$this->logger->warning('Telegram-Planer: Klickzählung für einen Knopf nicht möglich: ' . $e->getMessage(), ['app' => 'telegramplaner']);
+					}
 				}
 				$row[] = ['text' => mb_substr($text, 0, 64), 'url' => $url];
 			}
@@ -219,7 +230,7 @@ class SenderService {
 		$token = $this->channels->getToken($channel);
 		$sel = $this->selectBlocks($post, $occurrence);
 		$parseMode = $post->getParseMode() === 'HTML' ? 'HTML' : null;
-		$markup = $this->replyMarkup($post, $channel);
+		$markup = $this->replyMarkup($post, $channel, true);
 		$base = [
 			'chat_id' => $channel->getChatId(),
 			'message_thread_id' => $channel->getThreadId(),

@@ -65,8 +65,22 @@
 						<NcCounterBubble :count="logProblems" type="highlighted" />
 					</template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem name="Auswertung"
+					:active="store.route.view === 'stats'"
+					@click="go('stats')">
+					<template #icon>
+						<IconChart :size="20" />
+					</template>
+				</NcAppNavigationItem>
 
 				<NcAppNavigationCaption name="Inhalte" />
+				<NcAppNavigationItem name="Biblischer Kalender"
+					:active="store.route.view === 'calendar'"
+					@click="go('calendar')">
+					<template #icon>
+						<IconMoon :size="20" />
+					</template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem name="Vorlagen"
 					:active="store.route.view === 'templates'"
 					@click="go('templates')">
@@ -165,6 +179,8 @@
 				<TrashView v-else-if="store.route.view === 'trash'" />
 				<PollsView v-else-if="store.route.view === 'polls'" />
 				<AgentsView v-else-if="store.route.view === 'agents'" />
+				<StatsView v-else-if="store.route.view === 'stats'" />
+				<CalendarView v-else-if="store.route.view === 'calendar'" />
 			</template>
 		</NcAppContent>
 
@@ -190,6 +206,8 @@ import IconBullhorn from 'vue-material-design-icons/Bullhorn.vue'
 import IconCalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import IconCalendarStar from 'vue-material-design-icons/CalendarStar.vue'
 import IconCalendarWeek from 'vue-material-design-icons/CalendarWeek.vue'
+import IconChart from 'vue-material-design-icons/ChartLine.vue'
+import IconMoon from 'vue-material-design-icons/MoonWaxingCrescent.vue'
 import IconChat from 'vue-material-design-icons/ChatOutline.vue'
 import IconCheckDecagram from 'vue-material-design-icons/CheckDecagramOutline.vue'
 import IconCog from 'vue-material-design-icons/Cog.vue'
@@ -204,6 +222,8 @@ import IconTrash from 'vue-material-design-icons/TrashCanOutline.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import StatusBanner from './components/StatusBanner.vue'
 import AgentsView from './views/AgentsView.vue'
+import CalendarView from './views/CalendarView.vue'
+import StatsView from './views/StatsView.vue'
 import ChannelsView from './views/ChannelsView.vue'
 import CollectionEditor from './views/CollectionEditor.vue'
 import CollectionsView from './views/CollectionsView.vue'
@@ -248,6 +268,8 @@ const heading = computed(() => ({
 	trash: 'Papierkorb',
 	polls: 'Umfragen',
 	agents: 'Agenten',
+	stats: 'Auswertung',
+	calendar: 'Biblischer Kalender',
 }[store.route.view] || 'Telegram-Planer'))
 
 async function load() {
