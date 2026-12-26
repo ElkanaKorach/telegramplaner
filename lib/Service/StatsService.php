@@ -95,7 +95,7 @@ class StatsService {
 	 *
 	 * @return int[]
 	 */
-	private function channelsForChat(array $chat): array {
+	public function channelsForChat(array $chat): array {
 		if ($this->chatIndex === null) {
 			$this->chatIndex = [];
 			foreach ($this->channelMapper->findAllChannels() as $c) {

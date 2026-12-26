@@ -28,6 +28,7 @@ class MaintenanceService {
 		private StatsService $stats,
 		private SightingService $sightings,
 		private ReportService $reports,
+		private LivestreamService $streams,
 		private IConfig $config,
 		private LoggerInterface $logger,
 	) {
@@ -45,6 +46,11 @@ class MaintenanceService {
 			$stats['actions'] = $this->actions->runDue(time());
 		} catch (\Throwable $e) {
 			$this->logger->warning('Telegram-Planer: Geplante Aktionen fehlgeschlagen: ' . $e->getMessage(), ['app' => Application::APP_ID]);
+		}
+		try {
+			$stats['streams'] = $this->streams->tick(time());
+		} catch (\Throwable $e) {
+			$this->logger->warning('Telegram-Planer: Livestreams fehlgeschlagen: ' . $e->getMessage(), ['app' => Application::APP_ID]);
 		}
 		try {
 			$stats['sightings'] = $this->sightings->tick(time());

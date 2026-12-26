@@ -204,6 +204,11 @@ const fileIcon = computed(() => {
 	color: inherit;
 	background: var(--color-background-dark);
 }
+/* Datum und Uhrzeit, die Telegram in der Zeitzone der Lesenden anzeigt */
+.tg__text :deep(.tg-time) {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
 .tg__poll {
 	padding: 10px 12px 0;
 }

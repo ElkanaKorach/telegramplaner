@@ -26,6 +26,13 @@
 						<IconCalendarWeek :size="20" />
 					</template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem name="Livestreams"
+					:active="store.route.view === 'live'"
+					@click="go('live')">
+					<template #icon>
+						<IconBroadcast :size="20" />
+					</template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem name="Alle Posts"
 					:active="store.route.view === 'posts' || store.route.view === 'edit'"
 					@click="go('posts')">
@@ -181,6 +188,7 @@
 				<AgentsView v-else-if="store.route.view === 'agents'" />
 				<StatsView v-else-if="store.route.view === 'stats'" />
 				<CalendarView v-else-if="store.route.view === 'calendar'" />
+				<LivestreamView v-else-if="store.route.view === 'live'" />
 			</template>
 		</NcAppContent>
 
@@ -203,6 +211,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import IconAlert from 'vue-material-design-icons/AlertCircle.vue'
 import IconBookshelf from 'vue-material-design-icons/Bookshelf.vue'
 import IconBullhorn from 'vue-material-design-icons/Bullhorn.vue'
+import IconBroadcast from 'vue-material-design-icons/Broadcast.vue'
 import IconCalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import IconCalendarStar from 'vue-material-design-icons/CalendarStar.vue'
 import IconCalendarWeek from 'vue-material-design-icons/CalendarWeek.vue'
@@ -223,6 +232,7 @@ import SettingsDialog from './components/SettingsDialog.vue'
 import StatusBanner from './components/StatusBanner.vue'
 import AgentsView from './views/AgentsView.vue'
 import CalendarView from './views/CalendarView.vue'
+import LivestreamView from './views/LivestreamView.vue'
 import StatsView from './views/StatsView.vue'
 import ChannelsView from './views/ChannelsView.vue'
 import CollectionEditor from './views/CollectionEditor.vue'
@@ -270,6 +280,7 @@ const heading = computed(() => ({
 	agents: 'Agenten',
 	stats: 'Auswertung',
 	calendar: 'Biblischer Kalender',
+	live: 'Livestreams',
 }[store.route.view] || 'Telegram-Planer'))
 
 async function load() {
@@ -298,6 +309,8 @@ onMounted(() => {
 	--tp-moon-shadow: #39477a;
 	--tp-moonlight: #f3e7b8;
 	--tp-chat: #dfe7ee;
+	--tp-live: #d22f43;
+	--tp-live-text: #b81f33;
 	--tp-radius: var(--border-radius-container, 12px);
 	--tp-radius-small: var(--border-radius-element, 8px);
 	--tp-gap: calc(var(--default-grid-baseline, 4px) * 4);
@@ -314,6 +327,7 @@ body[data-themes*='dark'] {
 	--tp-moon-shadow: #2b3352;
 	--tp-moonlight: #f3e7b8;
 	--tp-chat: #1c242c;
+	--tp-live-text: #ff7a8a;
 	--tp-surface-raised: var(--color-background-hover);
 	--tp-shadow: none;
 }
@@ -324,6 +338,7 @@ body[data-themes*='dark'] {
 		--tp-night: #8f9fe0;
 		--tp-moon-shadow: #2b3352;
 		--tp-chat: #1c242c;
+		--tp-live-text: #ff7a8a;
 		--tp-surface-raised: var(--color-background-hover);
 		--tp-shadow: none;
 	}
@@ -432,15 +447,15 @@ body[data-themes*='dark'] {
 	--tp-chip: var(--color-primary-element);
 }
 .tp-chip--success {
-	--tp-chip: var(--color-success);
+	--tp-chip: var(--color-element-success, var(--color-success));
 	--tp-chip-text: var(--color-success-text, var(--color-main-text));
 }
 .tp-chip--warning {
-	--tp-chip: var(--color-warning);
+	--tp-chip: var(--color-element-warning, var(--color-warning));
 	--tp-chip-text: var(--color-warning-text, var(--color-main-text));
 }
 .tp-chip--error {
-	--tp-chip: var(--color-error);
+	--tp-chip: var(--color-element-error, var(--color-error));
 	--tp-chip-text: var(--color-error-text, var(--color-error));
 }
 .tp-chip--muted {

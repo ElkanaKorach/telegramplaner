@@ -258,7 +258,7 @@ Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen be
 
 ## 13. Oberfläche (ab Version 1.6)
 
-- **Menü in drei Gruppen:** *Planen* (Demnächst, Woche, Alle Posts, Zur Freigabe, Tagesvorschau, Verlauf, Auswertung), *Inhalte* (Biblischer Kalender, Vorlagen, Sammlungen, Veranstaltungen, Umfragen), *Einrichten* (Kanäle, Agenten).
+- **Menü in drei Gruppen:** *Planen* (Demnächst, Woche, Livestreams, Alle Posts, Zur Freigabe, Tagesvorschau, Verlauf, Auswertung), *Inhalte* (Biblischer Kalender, Vorlagen, Sammlungen, Veranstaltungen, Umfragen), *Einrichten* (Kanäle, Agenten).
 - **Hinweisleiste:** Läuft der Versand nicht oder ist seit dem letzten Blick in den Verlauf etwas fehlgeschlagen oder verpasst worden, steht oben in jeder Ansicht ein Hinweis mit Sprung zum Verlauf (für Administratoren zur Verwaltung). Am Menüpunkt *Verlauf* zeigt eine Zahl, wie viele es sind.
 - **Demnächst** als Zeitleiste: *Überfällig* (mit „Jetzt senden“), *Heute*, *Morgen*, *Diese Woche*, *Nächste Woche*, danach Monate. Jeder Termin mit Uhrzeit, Kanalfarbe, Textanfang und relativer Zeit („in 3 Std.“). Die Sichel-Prognose ist eine aufklappbare Zeile.
 - **Woche:** Kalender mit Stundenraster, Sonnenuntergang als Linie und der aktuellen Uhrzeit. Einmalige Posts lassen sich per Ziehen auf einen anderen Tag oder eine andere Uhrzeit verschieben (15-Minuten-Schritte); gesendete und verpasste Posts der laufenden Woche sind mit eingezeichnet.
@@ -292,6 +292,43 @@ Die App lässt sich wie jede Nextcloud-App unter *Apps* auf bestimmte Gruppen be
 Attribute: `anzahl`, `thema` (nur Posts mit diesem Thema), `schema="hell|dunkel|auto"`, `ohne-kopf`, `titel`. Farben per CSS: `--nj-braun`, `--nj-gold`, `--nj-creme`. Der Feed ist nur über die geheime Adresse erreichbar; einzelne Posts lassen sich im Editor mit „Nicht auf der Website zeigen“ ausnehmen.
 
 **Wochenbericht** (*Einstellungen → Wochenbericht*): einmal in der Woche Abonnenten, Posts, Reaktionen, der beliebteste Post und Probleme – per Telegram und/oder als Nextcloud-Benachrichtigung.
+
+## 13c. Neu in Version 1.8: Livestreams
+
+Menü *Planen → Livestreams*. Du planst den Livestream wie gewohnt in Telegram, der Planer übernimmt die Ankündigungen.
+
+**So geht’s**
+
+1. Unter *Livestreams → Automatik je Kanal* bei einem Kanal „Einrichten“ und „In Telegram geplante Livestreams automatisch übernehmen“ einschalten. Der Bot muss Admin im Kanal sein.
+2. In Telegram im Kanal auf den Kanalnamen tippen → „Livestream“ → „Livestream planen“ und die Startzeit wählen.
+3. Beim nächsten Durchlauf (alle 5 Minuten) erscheint der Livestream in der Übersicht, und im Kanal steht die **Countdown-Nachricht**.
+
+**Die Countdown-Nachricht** ist eine einzige Nachricht, die herunterzählt – keine Flut von Posts:
+
+- „🔴 **Bibelabend live** · 📅 Mo., 28.12.2026, 19:30 Uhr · ⏳ **Noch 2 Tage, 5 Std.**“ mit Knopf „🔔 Zum Livestream“.
+- Bis eine Stunde vorher passt der Planer den Text alle 5 Minuten an (Tage → Stunden → 5-Minuten-Schritte). In der letzten Stunde zählt Telegram selbst minutengenau („in 12 Minuten“), ohne dass die Nachricht bearbeitet werden muss.
+- Datum und Uhrzeit zeigt Telegram allen Lesenden in ihrer eigenen Zeitzone und Sprache. Ältere Telegram-Apps sehen den deutschen Text.
+- Auf Wunsch angepinnt (ohne Benachrichtigung). Zum Start wird daraus „🔴 Jetzt live“ mit „▶️ Jetzt zuschauen“, nach dem Ende ein Rückblick mit der Dauer; die Nachricht wird dann losgelöst.
+
+**Was außerdem gesendet werden kann** (je Kanal ein- und ausschaltbar, Texte änderbar, mit Vorschau):
+
+| Nachricht | Zeitpunkt |
+|---|---|
+| Countdown-Nachricht | sofort oder 1, 2, 3 bzw. 7 Tage vorher |
+| Erinnerung am Vortag | zu einer festen Uhrzeit, z. B. 18:00 |
+| Erinnerung kurz vorher | 1–180 Minuten vor dem Start |
+| „Jetzt live“ | wenn der Livestream in Telegram startet – auch spontan gestartete |
+| Rückblick | wenn er endet; Erinnerungen und „Jetzt live“ werden auf Wunsch gelöscht |
+
+Platzhalter in den Texten: `{titel}`, `{countdown}`, `{beginn}`, `{datum}`, `{uhrzeit}`, `{minuten}`, `{dauer}`, `{link}`.
+
+**Verschieben und absagen:** Verschiebst du den Livestream in Telegram, zählt der Countdown zur neuen Zeit. Löschst du ihn dort, wird die Nachricht zu „❌ fällt aus“. Startet ein geplanter Livestream nicht, steht nach 4 Stunden nur noch Termin und Titel da.
+
+**YouTube & Co.:** Mit „Livestream eintragen“ legst du einen Livestream von Hand an (Kanal, Titel, Datum, Uhrzeit, Dauer, Link). Es gelten dieselben Nachrichten; „Jetzt live“ kommt zur eingetragenen Zeit oder per Knopf, nach der Dauer der Rückblick (oder per „Beenden“).
+
+**Übersicht:** Jeder Livestream zeigt eine laufende Uhr, den Ablauf (was gesendet ist, was noch kommt), die Nachricht so, wie sie gerade im Kanal steht, und Knöpfe für „Countdown jetzt posten“, „Jetzt live“, „Beenden“, „Bearbeiten“ und „Absagen“. Den Titel eines in Telegram geplanten Livestreams änderst du hier – Telegram überträgt keinen.
+
+**Grenzen:** Bots können in Telegram selbst keinen Livestream anlegen oder starten; das geht nur in der Telegram-App. Für Bots mit Webhook funktioniert die Erkennung nicht (wie bei Freigabe per Knopf).
 
 ## 13a. Neu in Version 1.3
 

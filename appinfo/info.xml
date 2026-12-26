@@ -32,6 +32,10 @@
 - Neumond-Sichtung per Knopf in Telegram bestätigen; Posts „nach der Sichtung“ gehen erst danach raus
 - Zählung bis Schawuot ({omer}) und Wochenabschnitt ({parascha}) – üblicher Zyklus oder eigener Leseplan
 
+**Livestreams**
+- In Telegram geplante Livestreams werden erkannt: eine angepinnte Nachricht zählt bis zum Start herunter und wird zu „Jetzt live“ und danach zum Rückblick
+- Erinnerung am Vortag und kurz vorher; Livestreams auf YouTube & Co. von Hand eintragen
+
 **Auswertung und Website**
 - Abonnenten, Reaktionen je Post, Klicks auf Knöpfe und die beste Sendezeit
 - Feed der gesendeten Posts für die eigene Website (Element zum Einbetten, RSS, JSON)
@@ -61,7 +65,7 @@
 - Automatische Wiederholversuche, Nachholfenster für verpasste Termine, Benachrichtigung bei Fehlern
 
 Benötigt Nextcloud-Hintergrundjobs im Modus „Cron“.]]></description>
-	<version>1.7.0</version>
+	<version>1.8.0</version>
 	<licence>agpl</licence>
 	<author>Gemeinschaft NazarenerJuden e.V.</author>
 	<namespace>TelegramPlaner</namespace>

@@ -129,6 +129,8 @@ export function telegramHtmlToPreview(html) {
 	return (html || '')
 		.replace(/<tg-spoiler>/g, '<span class="tg-spoiler">')
 		.replace(/<\/tg-spoiler>/g, '</span>')
+		.replace(/<tg-time[^>]*>/g, '<span class="tg-time">')
+		.replace(/<\/tg-time>/g, '</span>')
 		.replace(/<tg-emoji[^>]*>/g, '')
 		.replace(/<\/tg-emoji>/g, '')
 		.replace(/<blockquote expandable>/g, '<blockquote class="expandable">')

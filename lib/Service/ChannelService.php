@@ -43,7 +43,7 @@ class ChannelService {
 	 * Zusatzdaten eines Kanals entfernen (Reihen, Ereignisse, Papierkorb, Umfragen, geplante Aktionen).
 	 */
 	public function purgeChannelData(int $channelId): void {
-		foreach (['tgp_series', 'tgp_events', 'tgp_trash', 'tgp_polls', 'tgp_actions', 'tgp_members', 'tgp_reactions', 'tgp_sightings'] as $table) {
+		foreach (['tgp_series', 'tgp_events', 'tgp_trash', 'tgp_polls', 'tgp_actions', 'tgp_members', 'tgp_reactions', 'tgp_sightings', 'tgp_streams'] as $table) {
 			$this->store->delete($table, ['channel_id' => $channelId]);
 		}
 		$this->links->deleteChannel($channelId);
@@ -583,6 +583,10 @@ class ChannelService {
 				throw new ValidationException('Die Adresse dieser Nextcloud konnte nicht ermittelt werden.');
 			}
 			$opts['clicks'] = $enabled ? ['enabled' => true, 'base' => $base] : null;
+		}
+		// Livestreams: Countdown, Erinnerungen, „Jetzt live“
+		if (array_key_exists('livestream', $in)) {
+			$opts['livestream'] = LivestreamService::normalize($in['livestream']);
 		}
 		// Feed für die Website
 		if (array_key_exists('feed', $in)) {

@@ -157,6 +157,14 @@ return [
 		['name' => 'insights_api#sendReport', 'url' => '/api/report/send', 'verb' => 'POST'],
 		['name' => 'insights_api#feedPreview', 'url' => '/api/channels/{channelId}/feed', 'verb' => 'GET'],
 
+		// Livestreams
+		['name' => 'stream_api#index', 'url' => '/api/streams', 'verb' => 'GET'],
+		['name' => 'stream_api#create', 'url' => '/api/streams', 'verb' => 'POST'],
+		['name' => 'stream_api#preview', 'url' => '/api/streams/preview/{channelId}', 'verb' => 'POST'],
+		['name' => 'stream_api#update', 'url' => '/api/streams/{id}', 'verb' => 'PUT'],
+		['name' => 'stream_api#action', 'url' => '/api/streams/{id}/{verb}', 'verb' => 'POST'],
+		['name' => 'stream_api#destroy', 'url' => '/api/streams/{id}', 'verb' => 'DELETE'],
+
 		// Öffentlich: Weiterleitung der Knöpfe und Feed für die Website
 		['name' => 'public#click', 'url' => '/l/{token}', 'verb' => 'GET'],
 		['name' => 'public#embed', 'url' => '/feed/einbetten.js', 'verb' => 'GET'],

@@ -10,7 +10,7 @@ namespace OCA\TelegramPlaner\Telegram;
  */
 final class TelegramHtml {
 	private const ALLOWED = ['b', 'strong', 'i', 'em', 'u', 'ins', 's', 'strike', 'del', 'a', 'code', 'pre',
-		'tg-spoiler', 'span', 'blockquote', 'tg-emoji'];
+		'tg-spoiler', 'span', 'blockquote', 'tg-emoji', 'tg-time'];
 
 	public static function sanitize(string $text): string {
 		$text = str_replace(["\r\n", "\r"], "\n", $text);
@@ -108,6 +108,13 @@ final class TelegramHtml {
 				return preg_match('/\bexpandable\b/i', $attrs) ? '<blockquote expandable>' : '<blockquote>';
 			case 'tg-emoji':
 				return preg_match('/emoji-id\s*=\s*["\']?(\d+)/', $attrs, $em) ? '<tg-emoji emoji-id="' . $em[1] . '">' : null;
+			case 'tg-time':
+				// Datum/Uhrzeit, die Telegram in der Zeitzone und Sprache der Lesenden zeigt (Format r|w?[dD]?[tT]?)
+				if (!preg_match('/unix\s*=\s*["\']?(\d{1,12})/', $attrs, $tm)) {
+					return null;
+				}
+				$format = preg_match('/format\s*=\s*["\']?(r|w?[dD]?[tT]?)["\'\s>]/', $attrs . ' ', $fm) && $fm[1] !== '' ? ' format="' . $fm[1] . '"' : '';
+				return '<tg-time unix="' . $tm[1] . '"' . $format . '>';
 			default:
 				return '<' . $tag . '>';
 		}

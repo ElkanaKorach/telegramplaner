@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
  * Verbinden von Konten, Freigeben und Ablehnen per Knopf, Stimmen bei Umfragen.
  */
 class UpdateService {
-	private const ALLOWED = ['message', 'callback_query', 'poll', 'message_reaction', 'message_reaction_count'];
+	private const ALLOWED = ['message', 'channel_post', 'callback_query', 'poll', 'message_reaction', 'message_reaction_count'];
 	private const REJECT_MARK = 'Grund für die Ablehnung';
 
 	public function __construct(
@@ -32,6 +32,7 @@ class UpdateService {
 		private AccessService $access,
 		private StatsService $stats,
 		private SightingService $sightings,
+		private LivestreamService $streams,
 		private IConfig $config,
 		private LoggerInterface $logger,
 	) {
@@ -105,6 +106,11 @@ class UpdateService {
 		}
 		if (isset($update['callback_query'])) {
 			$this->callback($botId, $bot['token'], $update['callback_query']);
+			return;
+		}
+		// Livestream geplant / gestartet / beendet (Systemnachricht im Kanal oder in der Gruppe)
+		$service = $update['channel_post'] ?? $update['message'] ?? null;
+		if (is_array($service) && ($service['chat']['type'] ?? '') !== 'private' && $this->streams->fromTelegram($service)) {
 			return;
 		}
 		$msg = $update['message'] ?? null;

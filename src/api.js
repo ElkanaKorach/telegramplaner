@@ -130,6 +130,14 @@ export const api = {
 	feedPreview: (channelId) => axios.get(base(`/channels/${channelId}/feed`)).then(r => r.data),
 	clearLog: () => axios.delete(base('/log')).then(r => r.data),
 
+	// Livestreams
+	streams: () => axios.get(base('/streams')).then(r => r.data),
+	createStream: (data) => axios.post(base('/streams'), data).then(r => r.data),
+	updateStream: (id, data) => axios.put(base(`/streams/${id}`), data).then(r => r.data),
+	streamAction: (id, verb) => axios.post(base(`/streams/${id}/${verb}`)).then(r => r.data),
+	deleteStream: (id) => axios.delete(base(`/streams/${id}`)).then(r => r.data),
+	streamPreview: (channelId, settings) => axios.post(base(`/streams/preview/${channelId}`), { settings }).then(r => r.data),
+
 	// Einstellungen
 	settings: () => axios.get(base('/settings')).then(r => r.data),
 	saveSettings: (data) => axios.put(base('/settings'), data).then(r => r.data),

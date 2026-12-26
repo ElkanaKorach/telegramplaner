@@ -48,7 +48,8 @@ class ChannelMapper extends QBMapper {
 		$qb->select('*')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
-			->orderBy('name', 'ASC');
+			->orderBy('name', 'ASC')
+			->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
 	}
 
@@ -64,7 +65,8 @@ class ChannelMapper extends QBMapper {
 		$qb->select('*')
 			->from($this->getTableName())
 			->where($qb->expr()->in('id', $qb->createNamedParameter(array_values($ids), IQueryBuilder::PARAM_INT_ARRAY)))
-			->orderBy('name', 'ASC');
+			->orderBy('name', 'ASC')
+			->addOrderBy('id', 'ASC');
 		return $this->findEntities($qb);
 	}
 
