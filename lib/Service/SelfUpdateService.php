@@ -81,6 +81,10 @@ class SelfUpdateService {
 		if ($paths['problem'] !== null) {
 			$problems[] = $paths['problem'];
 		}
+		$leftover = $this->leftoverProblem();
+		if ($leftover !== null) {
+			$problems[] = $leftover;
+		}
 		$last = json_decode($this->config->getAppValue(Application::APP_ID, 'update_last', ''), true);
 		return [
 			'installed' => $installed,
@@ -210,12 +214,91 @@ class SelfUpdateService {
 		$app = rtrim($this->appManager->getAppPath(Application::APP_ID), '/');
 		$parent = dirname($app);
 		$problem = null;
+		$user = self::webUser();
 		if (!is_writable($parent)) {
-			$user = function_exists('posix_getpwuid') && function_exists('posix_geteuid') ? (posix_getpwuid(posix_geteuid())['name'] ?? 'www-data') : 'www-data';
 			$problem = 'Der Webserver darf im Ordner ' . $parent . ' nichts anlegen. Einmal als root ausführen: '
 				. 'chown ' . $user . ':' . $user . ' ' . $parent;
+		} elseif ($this->foreignDirs($app) !== []) {
+			// Gehören Teile der App root (z. B. per FileZilla hochgeladen), bliebe nach dem Update eine Kopie liegen,
+			// die der Webserver nicht löschen kann – und die blockiert den Nextcloud-Updater.
+			$problem = 'Teile des App-Ordners gehören nicht dem Webserver (z. B. per FileZilla als root hochgeladen). '
+				. 'Einmal als root ausführen: chown -R ' . $user . ':' . $user . ' ' . $app;
 		}
 		return ['app' => $app, 'parent' => $parent, 'problem' => $problem];
+	}
+
+	/** Benutzer, unter dem PHP läuft (meist www-data). */
+	public static function webUser(): string {
+		if (function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
+			$info = posix_getpwuid(posix_geteuid());
+			if (is_array($info) && ($info['name'] ?? '') !== '') {
+				return (string)$info['name'];
+			}
+		}
+		return 'www-data';
+	}
+
+	/**
+	 * Ordner im Baum, in denen der Webserver nicht schreiben darf (höchstens $limit).
+	 *
+	 * @return string[]
+	 */
+	private function foreignDirs(string $root, int $limit = 5): array {
+		$out = [];
+		$walk = function (string $dir) use (&$walk, &$out, $limit): void {
+			if (count($out) >= $limit || is_link($dir)) {
+				return;
+			}
+			if (!is_writable($dir)) {
+				$out[] = $dir;
+				return;
+			}
+			foreach (scandir($dir) ?: [] as $item) {
+				if ($item !== '.' && $item !== '..' && is_dir($dir . '/' . $item)) {
+					$walk($dir . '/' . $item);
+				}
+			}
+		};
+		if (is_dir($root)) {
+			$walk($root);
+		}
+		return $out;
+	}
+
+	/**
+	 * Zurückgelassene Kopien früherer Updates (.telegramplaner-alt-…, .telegramplaner-update-…) entfernen.
+	 * Was der Webserver nicht löschen darf, wird zurückgegeben: Es blockiert den Nextcloud-Updater.
+	 *
+	 * @return string[]
+	 */
+	public function leftovers(): array {
+		$app = rtrim($this->appManager->getAppPath(Application::APP_ID), '/');
+		$parent = dirname($app);
+		$left = [];
+		foreach (array_merge(
+			glob($parent . '/.' . Application::APP_ID . '-alt-*', GLOB_ONLYDIR) ?: [],
+			glob($parent . '/.' . Application::APP_ID . '-update-*', GLOB_ONLYDIR) ?: [],
+		) as $dir) {
+			// laufendes Update nicht stören
+			if (str_contains($dir, '-update-') && @filemtime($dir) > time() - 1800) {
+				continue;
+			}
+			$this->removeTree($dir);
+			if (file_exists($dir)) {
+				$left[] = $dir;
+			}
+		}
+		return $left;
+	}
+
+	/** Hinweis mit dem Befehl zum Löschen, oder null. */
+	public function leftoverProblem(): ?string {
+		$left = $this->leftovers();
+		if ($left === []) {
+			return null;
+		}
+		return 'Eine alte Kopie des Telegram-Planers gehört root und blockiert das Nextcloud-Update („Check for write permissions“). '
+			. 'Einmal als root löschen: rm -rf ' . implode(' ', array_map('escapeshellarg', $left));
 	}
 
 	/**

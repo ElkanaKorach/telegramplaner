@@ -9,6 +9,7 @@ use OCA\TelegramPlaner\Listener\LoadFilesScriptsListener;
 use OCA\TelegramPlaner\Listener\UserDeletedListener;
 use OCA\TelegramPlaner\Notification\Notifier;
 use OCA\TelegramPlaner\Search\SentPostProvider;
+use OCA\TelegramPlaner\SetupCheck\AppFolderCheck;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -25,6 +26,7 @@ class Application extends App implements IBootstrap {
 
 	public function register(IRegistrationContext $context): void {
 		$context->registerNotifierService(Notifier::class);
+		$context->registerSetupCheck(AppFolderCheck::class);
 		$context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
 		$context->registerEventListener(GroupDeletedEvent::class, GroupDeletedListener::class);
 		$context->registerSearchProvider(SentPostProvider::class);
