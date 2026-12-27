@@ -293,7 +293,7 @@ Attribute: `anzahl`, `thema` (nur Posts mit diesem Thema), `schema="hell|dunkel|
 
 **Wochenbericht** (*Einstellungen → Wochenbericht*): einmal in der Woche Abonnenten, Posts, Reaktionen, der beliebteste Post und Probleme – per Telegram und/oder als Nextcloud-Benachrichtigung.
 
-## 13c. Neu in Version 1.8: Livestreams
+## 13c. Neu in Version 1.8: Livestreams, Countdown für Veranstaltungen, wiederkehrende Veranstaltungen
 
 Menü *Planen → Livestreams*. Du planst den Livestream wie gewohnt in Telegram, der Planer übernimmt die Ankündigungen.
 
@@ -305,7 +305,7 @@ Menü *Planen → Livestreams*. Du planst den Livestream wie gewohnt in Telegram
 
 **Die Countdown-Nachricht** ist eine einzige Nachricht, die herunterzählt – keine Flut von Posts:
 
-- „🔴 **Bibelabend live** · 📅 Mo., 28.12.2026, 19:30 Uhr · ⏳ **Noch 2 Tage, 5 Std.**“ mit Knopf „🔔 Zum Livestream“.
+- „🔴 **Bibelabend live** · 📅 Mo., 28.12.2026, 19:30 Uhr · 📺 Live hier im Kanal · ⏳ **Noch 2 Tage, 5 Std.**“ mit Knopf „🔔 Zum Livestream“.
 - Bis eine Stunde vorher passt der Planer den Text alle 5 Minuten an (Tage → Stunden → 5-Minuten-Schritte). In der letzten Stunde zählt Telegram selbst minutengenau („in 12 Minuten“), ohne dass die Nachricht bearbeitet werden muss.
 - Datum und Uhrzeit zeigt Telegram allen Lesenden in ihrer eigenen Zeitzone und Sprache. Ältere Telegram-Apps sehen den deutschen Text.
 - Auf Wunsch angepinnt (ohne Benachrichtigung). Zum Start wird daraus „🔴 Jetzt live“ mit „▶️ Jetzt zuschauen“, nach dem Ende ein Rückblick mit der Dauer; die Nachricht wird dann losgelöst.
@@ -314,13 +314,13 @@ Menü *Planen → Livestreams*. Du planst den Livestream wie gewohnt in Telegram
 
 | Nachricht | Zeitpunkt |
 |---|---|
-| Countdown-Nachricht | sofort oder 1, 2, 3 bzw. 7 Tage vorher |
+| Countdown-Nachricht | sofort oder 1, 2, 3, 7, 14 bzw. 30 Tage vorher |
 | Erinnerung am Vortag | zu einer festen Uhrzeit, z. B. 18:00 |
 | Erinnerung kurz vorher | 1–180 Minuten vor dem Start |
 | „Jetzt live“ | wenn der Livestream in Telegram startet – auch spontan gestartete |
 | Rückblick | wenn er endet; Erinnerungen und „Jetzt live“ werden auf Wunsch gelöscht |
 
-Platzhalter in den Texten: `{titel}`, `{countdown}`, `{beginn}`, `{datum}`, `{uhrzeit}`, `{minuten}`, `{dauer}`, `{link}`.
+Platzhalter in den Texten: `{titel}`, `{countdown}`, `{beginn}`, `{datum}`, `{uhrzeit}`, `{minuten}`, `{dauer}`, `{link}`, `{wo}` („hier im Kanal“ bzw. in anderen Kanälen „im Kanal …“ mit Link), `{kanal}` und bei Veranstaltungen `{ort}` und `{naechstes}` (nächster Termin). Zeilen mit `{ort}`, `{link}` oder `{naechstes}` fallen weg, wenn es dazu nichts gibt.
 
 **Verschieben und absagen:** Verschiebst du den Livestream in Telegram, zählt der Countdown zur neuen Zeit. Löschst du ihn dort, wird die Nachricht zu „❌ fällt aus“. Startet ein geplanter Livestream nicht, steht nach 4 Stunden nur noch Termin und Titel da.
 
@@ -329,6 +329,12 @@ Platzhalter in den Texten: `{titel}`, `{countdown}`, `{beginn}`, `{datum}`, `{uh
 **Übersicht:** Jeder Livestream zeigt eine laufende Uhr, den Ablauf (was gesendet ist, was noch kommt), die Nachricht so, wie sie gerade im Kanal steht, und Knöpfe für „Countdown jetzt posten“, „Jetzt live“, „Beenden“, „Bearbeiten“ und „Absagen“. Den Titel eines in Telegram geplanten Livestreams änderst du hier – Telegram überträgt keinen.
 
 **Grenzen:** Bots können in Telegram selbst keinen Livestream anlegen oder starten; das geht nur in der Telegram-App. Für Bots mit Webhook funktioniert die Erkennung nicht (wie bei Freigabe per Knopf).
+
+**Auch in anderen Kanälen ankündigen.** In den Livestream-Einstellungen eines Kanals, beim Eintragen von Hand und bei Veranstaltungen lassen sich weitere Kanäle anhaken (alle, in denen du mindestens „Bearbeiten“ darfst). Dort erscheinen dieselben Nachrichten – Countdown, Erinnerungen, Start und Rückblick, auf Wunsch angepinnt – mit einem fertigen Knopf: bei Livestreams „🔔 Zum Livestream“, bei Veranstaltungen „📢 Zu „Kanalname““. Der Link zum Kanal ist bei öffentlichen Kanälen `https://t.me/name`; bei privaten Kanälen trägst du einen Einladungslink ein. Wählst du einen Kanal wieder ab, werden die Nachrichten dort gelöscht. Der Bot des jeweiligen Kanals muss dort posten (und zum Anpinnen anheften) dürfen.
+
+**Countdown für Veranstaltungen.** Im Veranstaltungs-Editor (*Inhalte → Veranstaltungen*) gibt es den Abschnitt *Countdown-Nachricht*: eine angepinnte Nachricht, die bis zum Beginn herunterzählt („📅 **Gemeindeabend** · 🗓 Mi., 30.12., 19:30 Uhr · 📍 Gemeindehaus · ⏳ **Noch 5 Tage, 3 Std.**“), zum Beginn „▶️ Jetzt geht’s los“ und nach der eingestellten Dauer einen Rückblick. Erinnerung am Vortag und kurz vorher sind wie bei Livestreams zuschaltbar; die bisherigen Erinnerungs-Posts („Eine Woche vorher“, „Am Vortag“ …) gibt es weiterhin. Ist der Countdown an, ist „Eine Woche vorher“ bei neuen Veranstaltungen zunächst aus, weil der Countdown diese Ankündigung übernimmt. Im Editor zeigt eine Karte mit laufender Uhr, was gesendet ist und was noch kommt; „Jetzt beginnen“, „Beenden“ und „Diesen Termin absagen“ gehen von Hand. Schaltest du den Countdown aus, werden geplante Countdown-Nachrichten wieder gelöscht.
+
+**Wiederkehrende Veranstaltungen.** Unter *Termin* „Wiederholt sich“ wählen: täglich, wöchentlich (an bestimmten Wochentagen, auch jede 2. Woche), monatlich (am 1. oder am 2. Dienstag …), jährlich oder nach Mondphase – mit fester Uhrzeit oder relativ zu Sonnenauf- bzw. -untergang (z. B. „freitags 18 Minuten vor Sonnenuntergang“), auf Wunsch mit Enddatum oder Anzahl. Der Editor zeigt die nächsten Termine. Nach dem Ende eines Termins rückt die Veranstaltung zum nächsten weiter: Die Erinnerungs-Posts wandern mit, und der Countdown beginnt für den nächsten Termin neu (der Rückblick nennt mit `{naechstes}` den nächsten Termin). Erinnerungen, die für den ersten Termin schon zu spät sind, gelten ab dem folgenden. Ein einzelner Termin lässt sich absagen; danach geht es mit dem nächsten weiter.
 
 ## 13a. Neu in Version 1.3
 

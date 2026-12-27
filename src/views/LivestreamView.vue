@@ -106,112 +106,12 @@
 					</p>
 				</div>
 
-				<article v-for="s in upcoming"
+				<CountdownCard v-for="s in upcoming"
 					:key="s.id"
-					class="tp-card stream"
-					:class="{ 'stream--live': s.status === 'live' }">
-					<div class="stream__main">
-						<CountdownClock :starts-at="s.startsAt" :status="s.status" :started-at="s.startedAt" />
-
-						<div class="stream__head">
-							<h4 class="stream__title">
-								{{ s.title }}
-							</h4>
-							<span class="tp-chip" :class="statusChip(s.status)">{{ statusLabel(s.status) }}</span>
-						</div>
-						<p class="stream__meta">
-							{{ whenLine(s) }}
-						</p>
-						<p class="stream__meta tp-muted">
-							<span class="stream__dot" :style="{ background: channelColor(s.channelId) }" aria-hidden="true" />
-							{{ s.channelName }}, {{ s.source === 'telegram' ? 'in Telegram geplant' : 'von Hand eingetragen' }}{{ hostLabel(s) }}
-						</p>
-
-						<ol class="timeline" aria-label="Ablauf">
-							<li v-for="step in s.steps"
-								:key="step.key"
-								class="timeline__item"
-								:class="{ 'timeline__item--done': step.done, 'timeline__item--skipped': step.skipped }">
-								<span class="timeline__icon" aria-hidden="true">
-									<IconCheck v-if="step.done" :size="14" />
-									<IconSkip v-else-if="step.skipped" :size="14" />
-								</span>
-								<span class="timeline__label">{{ step.label }}</span>
-								<span class="timeline__at tp-muted">{{ stepTime(s, step) }}</span>
-							</li>
-						</ol>
-
-						<div v-if="canAct(s)" class="stream__actions">
-							<NcButton v-if="s.status === 'planned' && !countdownPosted(s)"
-								:disabled="busy === s.id"
-								@click="act(s, 'countdown')">
-								<template #icon>
-									<IconTimer :size="20" />
-								</template>
-								Countdown jetzt posten
-							</NcButton>
-							<NcButton v-if="s.status === 'planned' && s.source === 'manual'"
-								variant="primary"
-								:disabled="busy === s.id"
-								@click="act(s, 'live')">
-								<template #icon>
-									<IconLive :size="20" />
-								</template>
-								Jetzt live
-							</NcButton>
-							<NcButton v-if="s.status === 'live'"
-								variant="primary"
-								:disabled="busy === s.id"
-								@click="act(s, 'end')">
-								<template #icon>
-									<IconStop :size="20" />
-								</template>
-								Beenden
-							</NcButton>
-							<NcButton variant="tertiary" @click="openEdit(s)">
-								<template #icon>
-									<IconPencil :size="20" />
-								</template>
-								Bearbeiten
-							</NcButton>
-							<NcActions :aria-label="`Weitere Aktionen für ${s.title}`" :force-menu="true">
-								<NcActionLink v-if="s.countdownLink" :href="s.countdownLink" target="_blank">
-									<template #icon>
-										<IconOpen :size="20" />
-									</template>
-									Nachricht in Telegram öffnen
-								</NcActionLink>
-								<NcActionButton v-if="s.status === 'planned' && s.source === 'telegram'" @click="act(s, 'live')">
-									<template #icon>
-										<IconLive :size="20" />
-									</template>
-									Als live markieren
-								</NcActionButton>
-								<NcActionButton v-if="s.status === 'planned'" @click="cancel(s)">
-									<template #icon>
-										<IconCancel :size="20" />
-									</template>
-									Absagen
-								</NcActionButton>
-							</NcActions>
-						</div>
-					</div>
-
-					<div class="stream__preview">
-						<span class="stream__preview-label tp-muted">Gerade im Kanal</span>
-						<TelegramPreview v-if="countdownPosted(s)"
-							:html="s.preview"
-							:buttons="streamButtons(s)"
-							:channel-name="s.channelName"
-							:channel-id="s.channelId"
-							:pin="pinned(s)"
-							time-label="bearbeitet" />
-						<div v-else class="stream__pending tp-muted">
-							<IconTimer :size="28" />
-							<span>{{ pendingText(s) }}</span>
-						</div>
-					</div>
-				</article>
+					:stream="s"
+					:can-act="canAct(s)"
+					@changed="replace"
+					@edit="openEdit" />
 			</section>
 
 			<!-- Automatik je Kanal -->
@@ -279,6 +179,7 @@
 
 		<LivestreamSettingsDialog v-model:open="settingsOpen"
 			:entry="settingsEntry"
+			:channels="data?.channels || []"
 			:defaults="data?.defaults || {}"
 			@saved="load" />
 		<LivestreamDialog v-model:open="editOpen"
@@ -298,28 +199,19 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import IconCancel from 'vue-material-design-icons/CloseCircleOutline.vue'
-import IconCheck from 'vue-material-design-icons/Check.vue'
 import IconDelete from 'vue-material-design-icons/DeleteOutline.vue'
-import IconLive from 'vue-material-design-icons/Broadcast.vue'
 import IconOpen from 'vue-material-design-icons/OpenInNew.vue'
-import IconPencil from 'vue-material-design-icons/PencilOutline.vue'
 import IconPlus from 'vue-material-design-icons/Plus.vue'
-import IconSkip from 'vue-material-design-icons/Minus.vue'
-import IconStop from 'vue-material-design-icons/StopCircleOutline.vue'
-import IconTimer from 'vue-material-design-icons/TimerOutline.vue'
-import CountdownClock from '../components/CountdownClock.vue'
+import CountdownCard from '../components/CountdownCard.vue'
 import LivestreamDialog from '../components/LivestreamDialog.vue'
 import LivestreamSettingsDialog from '../components/LivestreamSettingsDialog.vue'
 import TelegramBubble from '../components/TelegramBubble.vue'
-import TelegramPreview from '../components/TelegramPreview.vue'
 import { api, errorMessage } from '../api.js'
-import { channelColor, fmtDateTimeShort, fmtWhen } from '../utils.js'
+import { channelColor, fmtDateTimeShort } from '../utils.js'
 
 const data = ref(null)
 const loading = ref(false)
 const error = ref('')
-const busy = ref(null)
 
 async function load() {
 	loading.value = true
@@ -353,7 +245,7 @@ const upcoming = computed(() => (data.value?.streams || [])
 const past = computed(() => (data.value?.streams || [])
 	.filter(s => s.status !== 'planned' && s.status !== 'live'))
 
-const exampleHtml = '🔴 <b>Bibelabend live</b>\n📅 <span class="tg-time">So., 28.12.2026, 19:00 Uhr</span>\n⏳ <b>Noch 2 Tage, 4 Std.</b>'
+const exampleHtml = '🔴 <b>Bibelabend live</b>\n📅 <span class="tg-time">So., 28.12.2026, 19:00 Uhr</span>\n📺 Live hier im Kanal\n⏳ <b>Noch 2 Tage, 4 Std.</b>'
 
 const STATUS = {
 	planned: ['Geplant', 'tp-chip--primary'],
@@ -364,13 +256,6 @@ const STATUS = {
 }
 const statusLabel = (st) => (STATUS[st] || [st])[0]
 const statusChip = (st) => (STATUS[st] || [null, 'tp-chip--muted'])[1]
-
-function whenLine(s) {
-	if (s.status === 'live') {
-		return `Läuft seit ${fmtWhen(s.startedAt || s.startsAt, s.timezone).replace(/^Heute, /, '')} Uhr`
-	}
-	return `${fmtWhen(s.startsAt, s.timezone)} Uhr, etwa ${durationLabel(s.duration)}`
-}
 
 function pastLine(s) {
 	const when = fmtDateTimeShort(s.startedAt || s.startsAt, s.timezone) + ' Uhr'
@@ -389,56 +274,8 @@ function durationLabel(min) {
 	return m ? `${h} Std. ${m} Min.` : `${h} Std.`
 }
 
-function hostLabel(s) {
-	if (s.source === 'telegram' || !s.link) {
-		return ''
-	}
-	try {
-		const host = new URL(s.link).hostname.replace(/^www\./, '')
-		if (/youtu\.?be/.test(host)) {
-			return ', YouTube'
-		}
-		return `, ${host}`
-	} catch (e) {
-		return ''
-	}
-}
-
-function stepTime(s, step) {
-	if (step.skipped) {
-		return 'übersprungen'
-	}
-	if (step.key === 'end' && !step.done) {
-		return s.source === 'telegram' ? 'wenn er endet' : fmtWhen(step.at, s.timezone)
-	}
-	if (step.key === 'live' && !step.done && s.source === 'telegram') {
-		return 'wenn er startet'
-	}
-	const text = fmtWhen(step.at, s.timezone)
-	const short = step.done ? text.replace(/^Heute, /, '') : text
-	return step.removed ? `${short}, aufgeräumt` : short
-}
-
-const countdownPosted = (s) => s.steps.some(st => st.key === 'countdown' && st.done)
-const pinned = (s) => !!channelsById.value[s.channelId]?.settings.pin && s.status !== 'ended'
 const canAct = (s) => !!channelsById.value[s.channelId]?.canCreate
 const canModerate = (s) => !!channelsById.value[s.channelId]?.canModerate
-
-function streamButtons(s) {
-	if (!s.link || !/^https?:/i.test(s.link)) {
-		return []
-	}
-	return [[{ text: s.status === 'live' ? '▶️ Jetzt zuschauen' : '🔔 Zum Livestream', url: s.link }]]
-}
-
-function pendingText(s) {
-	const cfg = channelsById.value[s.channelId]?.settings
-	if (!cfg?.countdown) {
-		return 'Die Countdown-Nachricht ist für diesen Kanal ausgeschaltet. Mit „Countdown jetzt posten“ kommt sie trotzdem.'
-	}
-	const step = s.steps.find(st => st.key === 'countdown')
-	return step ? `Die Countdown-Nachricht kommt ${fmtWhen(step.at, s.timezone)} Uhr.` : 'Die Countdown-Nachricht kommt mit dem nächsten Durchlauf.'
-}
 
 function summary(c) {
 	const s = c.settings
@@ -484,26 +321,6 @@ function openEdit(s) {
 }
 
 // ---- Aktionen ----
-const DONE = {
-	countdown: 'Countdown-Nachricht gepostet.',
-	live: '„Jetzt live“ gesendet.',
-	end: 'Beendet. Der Countdown zeigt jetzt den Rückblick.',
-	cancel: 'Abgesagt.',
-}
-
-async function act(s, verb) {
-	busy.value = s.id
-	try {
-		const fresh = await api.streamAction(s.id, verb)
-		replace(fresh)
-		showSuccess(DONE[verb])
-	} catch (e) {
-		showError(errorMessage(e))
-	} finally {
-		busy.value = null
-	}
-}
-
 function replace(fresh) {
 	const list = data.value.streams
 	const i = list.findIndex(x => x.id === fresh.id)
@@ -511,13 +328,6 @@ function replace(fresh) {
 		list.splice(i, 1, fresh)
 	} else {
 		list.unshift(fresh)
-	}
-}
-
-function cancel(s) {
-	const hint = s.source === 'telegram' ? ' In Telegram bleibt er geplant – lösche ihn dort ebenfalls.' : ''
-	if (window.confirm(`„${s.title}“ absagen? Die Countdown-Nachricht zeigt dann „fällt aus“.${hint}`)) {
-		act(s, 'cancel')
 	}
 }
 
@@ -606,117 +416,11 @@ async function remove(s) {
 	grid-column: 1 / -1;
 }
 
-/* ---- Livestream-Karte ---- */
-.stream {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-	gap: 20px 28px;
-	padding: 20px 22px;
-	margin-bottom: 14px;
-}
-.stream--live {
-	box-shadow: inset 4px 0 0 var(--tp-live);
-}
-.stream__main {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
-}
-.stream__head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 12px;
-	margin-top: 10px;
-}
-.stream__title {
-	margin: 0;
-	font-size: 1.2em;
-	font-weight: 700;
-}
-.stream__meta {
-	margin: 0;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-}
-.stream__dot,
 .auto__dot {
 	flex: none;
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
-}
-.stream__actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-	margin-top: 10px;
-}
-.stream__preview {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
-}
-.stream__preview-label {
-	font-size: 0.9em;
-}
-.stream__pending {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	min-height: 140px;
-	padding: 16px;
-	border: 2px dashed var(--tp-line);
-	border-radius: var(--tp-radius);
-	text-align: center;
-	line-height: 1.4;
-}
-
-/* ---- Ablauf ---- */
-.timeline {
-	list-style: none;
-	margin: 10px 0 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-.timeline__item {
-	display: grid;
-	grid-template-columns: 22px minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 8px;
-	min-height: 28px;
-}
-.timeline__icon {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 18px;
-	height: 18px;
-	border: 2px solid var(--tp-line-strong);
-	border-radius: 50%;
-}
-.timeline__item--done .timeline__icon {
-	border-color: var(--color-element-success, var(--color-success));
-	background: var(--color-element-success, var(--color-success));
-	color: var(--color-element-success-text, #fff);
-}
-.timeline__item--skipped {
-	color: var(--color-text-maxcontrast);
-}
-.timeline__item--skipped .timeline__label {
-	text-decoration: line-through;
-}
-.timeline__at {
-	font-size: 0.9em;
-	white-space: nowrap;
 }
 
 /* ---- Automatik ---- */
@@ -759,14 +463,12 @@ async function remove(s) {
 }
 
 @media (max-width: 820px) {
-	.guide,
-	.stream {
+	.guide {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
 @media (max-width: 520px) {
-	.guide,
-	.stream {
+	.guide {
 		padding: 16px;
 	}
 	.auto__row {

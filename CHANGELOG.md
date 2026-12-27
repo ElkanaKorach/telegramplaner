@@ -2,13 +2,16 @@
 
 ## 1.8.0
 
-Livestreams ankündigen – mit einer Nachricht, die herunterzählt.
+Livestreams und Veranstaltungen ankündigen – mit einer Nachricht, die herunterzählt, auch in weiteren Kanälen.
 
 - Neu: **Livestreams** im Menü *Planen*. Planst du in Telegram einen Livestream im Kanal, erkennt der Planer das und postet eine **Countdown-Nachricht**: „Noch 2 Tage, 5 Std.“, bis eine Stunde vorher alle 5 Minuten aktualisiert, in der letzten Stunde minutengenau von Telegram selbst gezählt. Datum und Uhrzeit erscheinen bei allen in ihrer eigenen Zeitzone. Auf Wunsch angepinnt.
 - Zum Start wird die Nachricht zu „🔴 Jetzt live“ (auch bei spontan gestarteten Livestreams), nach dem Ende zum Rückblick mit Dauer. Verschieben in Telegram verschiebt den Countdown, Löschen macht daraus „fällt aus“.
 - Optional: Erinnerung am Vortag zu einer festen Uhrzeit und kurz vor dem Start; Aufräumen der Erinnerungen nach dem Start. Alle Texte änderbar, mit Vorschau und Platzhaltern.
 - Livestreams auf YouTube & Co. von Hand eintragen – mit denselben Nachrichten und Knopf zum Link.
 - Übersicht mit laufender Uhr, Ablauf, aktueller Nachricht und Knöpfen „Countdown jetzt posten“, „Jetzt live“, „Beenden“, „Absagen“.
+- Neu: **Auch in anderen Kanälen ankündigen** – Countdown, Erinnerungen, Start und Rückblick erscheinen zusätzlich in ausgewählten Kanälen, mit fertigem Knopf zum Livestream bzw. zum Kanal (öffentlicher @Name oder Einladungslink). Für Livestreams aus Telegram, von Hand eingetragene Livestreams und Veranstaltungen.
+- Neu: **Countdown für Veranstaltungen** im Veranstaltungs-Editor: angepinnte Countdown-Nachricht, „Jetzt geht’s los“ zum Beginn, Rückblick nach der Dauer, Erinnerung am Vortag und kurz vorher; Karte mit laufender Uhr und Ablauf. Leere Zeilen (ohne Ort, ohne Link) fallen weg.
+- Neu: **Wiederkehrende Veranstaltungen** – täglich, wöchentlich, monatlich, jährlich oder nach Mondphase, mit fester Uhrzeit oder relativ zum Sonnenuntergang. Nach jedem Termin rücken Erinnerungen und Countdown zum nächsten weiter; der Rückblick nennt den nächsten Termin. Dauer je Veranstaltung einstellbar.
 - Behoben: Kanallisten hatten bei gleichen Namen keine feste Reihenfolge.
 - Status-Chips sind unter neueren Nextcloud-Versionen (mit blasseren Signalfarben) wieder gut lesbar.
 

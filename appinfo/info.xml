@@ -11,7 +11,7 @@
 - Täglich, wöchentlich (an ausgewählten Wochentagen), monatlich (z. B. am 1., am letzten Tag oder am 2. Dienstag), jährlich
 - Nach Mondphasen: Neumond, erste sichtbare Sichel (Prognose nach Yallop), zunehmender Halbmond, Vollmond, abnehmender Halbmond – mit Tagesversatz und auf Wunsch zum exakten Zeitpunkt
 - Folgeposts: Post B geht automatisch eine bestimmte Zeit nach Post A raus
-- Veranstaltungs-Assistent: aus einem Termin werden Erinnerungen „in einer Woche“, „morgen“, „heute“ und „gleich“
+- Veranstaltungs-Assistent: aus einem Termin werden Erinnerungen „in einer Woche“, „morgen“, „heute“ und „gleich“ – auch für wiederkehrende Veranstaltungen
 - Jahresplanung: viele Posts auf einmal aus einer CSV-Tabelle
 - Uhrzeit fest oder relativ zu Sonnenaufgang/Sonnenuntergang am eingestellten Ort (z. B. „Freitag, 18 Minuten vor Sonnenuntergang“)
 - Start- und Enddatum, maximale Anzahl, Einschränkung auf bestimmte Monate
@@ -32,8 +32,10 @@
 - Neumond-Sichtung per Knopf in Telegram bestätigen; Posts „nach der Sichtung“ gehen erst danach raus
 - Zählung bis Schawuot ({omer}) und Wochenabschnitt ({parascha}) – üblicher Zyklus oder eigener Leseplan
 
-**Livestreams**
+**Livestreams und Countdowns**
 - In Telegram geplante Livestreams werden erkannt: eine angepinnte Nachricht zählt bis zum Start herunter und wird zu „Jetzt live“ und danach zum Rückblick
+- Dieselbe Countdown-Nachricht für Veranstaltungen, auch wiederkehrende (z. B. jeden Mittwoch oder freitags vor Sonnenuntergang)
+- Auf Wunsch zusätzlich in anderen Kanälen, mit fertigem Knopf zum Kanal bzw. Livestream
 - Erinnerung am Vortag und kurz vorher; Livestreams auf YouTube & Co. von Hand eintragen
 
 **Auswertung und Website**

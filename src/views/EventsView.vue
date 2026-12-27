@@ -13,8 +13,9 @@
 		</header>
 
 		<p class="events__intro tp-muted">
-			Eine Veranstaltung einmal eingeben – die App plant daraus die Erinnerungen „in einer Woche“, „morgen“ und „heute“
-			und auf Wunsch „gleich geht’s los“ mit Link. Verschiebst du den Termin, wandern die Posts mit.
+			Eine Veranstaltung einmal eingeben – die App plant daraus die Erinnerungen „in einer Woche“, „morgen“ und „heute“,
+			auf Wunsch eine Countdown-Nachricht, die bis zum Beginn herunterzählt, auch in weiteren Kanälen. Veranstaltungen
+			können sich wiederholen, z. B. jeden Mittwoch oder freitags vor Sonnenuntergang.
 		</p>
 
 		<div v-if="loading && !list" class="events__loading">
@@ -48,6 +49,16 @@
 							<span class="event__info">
 								<strong class="event__title">{{ e.title }}</strong>
 								<span class="tp-muted">{{ when(e) }}{{ e.location ? `, ${e.location}` : '' }}</span>
+								<span v-if="e.recurrenceSummary || e.countdown?.enabled" class="event__tags">
+									<span v-if="e.recurrenceSummary" class="event__tag">
+										<IconRepeat :size="14" />
+										{{ e.recurrenceSummary }}
+									</span>
+									<span v-if="e.countdown?.enabled" class="event__tag">
+										<IconTimer :size="14" />
+										Countdown{{ e.countdown.targets?.length ? ` in ${e.countdown.targets.length + 1} Kanälen` : '' }}
+									</span>
+								</span>
 								<span class="tp-muted">{{ channelName(e.channelId) }}, {{ postsLine(e) }}</span>
 							</span>
 						</a>
@@ -67,6 +78,8 @@ import { showError } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import IconCalendarStar from 'vue-material-design-icons/CalendarStar.vue'
 import IconPlus from 'vue-material-design-icons/Plus.vue'
+import IconRepeat from 'vue-material-design-icons/Repeat.vue'
+import IconTimer from 'vue-material-design-icons/TimerOutline.vue'
 
 import { api, errorMessage } from '../api.js'
 import { channelName, go } from '../store.js'
@@ -103,7 +116,7 @@ function monthShort(e) {
 	return parts(e).toLocaleDateString('de-DE', { month: 'short', timeZone: e.timezone })
 }
 function when(e) {
-	return fmtDateTimeShort(e.startsAt, e.timezone) + ' Uhr'
+	return (e.recurrenceSummary ? 'Nächster Termin ' : '') + fmtDateTimeShort(e.startsAt, e.timezone) + ' Uhr'
 }
 function postsLine(e) {
 	const posts = e.posts || []
@@ -198,6 +211,21 @@ onMounted(async () => {
 }
 .event__title {
 	font-size: 1.05em;
+}
+.event__tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	margin-top: 2px;
+}
+.event__tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--color-background-dark);
+	font-size: 0.85em;
 }
 @media (max-width: 700px) {
 	.events__intro {

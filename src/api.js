@@ -136,7 +136,7 @@ export const api = {
 	updateStream: (id, data) => axios.put(base(`/streams/${id}`), data).then(r => r.data),
 	streamAction: (id, verb) => axios.post(base(`/streams/${id}/${verb}`)).then(r => r.data),
 	deleteStream: (id) => axios.delete(base(`/streams/${id}`)).then(r => r.data),
-	streamPreview: (channelId, settings) => axios.post(base(`/streams/preview/${channelId}`), { settings }).then(r => r.data),
+	streamPreview: (channelId, settings, kind = 'livestream', sample = {}) => axios.post(base(`/streams/preview/${channelId}`), { settings, kind, sample }).then(r => r.data),
 
 	// Einstellungen
 	settings: () => axios.get(base('/settings')).then(r => r.data),

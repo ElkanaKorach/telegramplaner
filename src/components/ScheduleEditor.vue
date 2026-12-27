@@ -1,7 +1,7 @@
 <template>
 	<div class="schedule">
 		<div class="schedule__types" role="radiogroup" aria-label="Wiederholung">
-			<button v-for="t in types"
+			<button v-for="t in shownTypes"
 				:key="t.id"
 				type="button"
 				role="radio"
@@ -330,6 +330,8 @@ const props = defineProps({
 	sun: { type: Object, default: null },
 	/** Eigener Post (darf nicht auf sich selbst folgen) */
 	postId: { type: [Number, String], default: null },
+	/** nur diese Arten anbieten (z. B. für wiederkehrende Veranstaltungen) */
+	allowedTypes: { type: Array, default: null },
 })
 
 const types = [
@@ -342,6 +344,8 @@ const types = [
 	{ id: 'follow', label: 'Nach einem Post', hint: 'z. B. 2 Std. nach der Ankündigung' },
 	{ id: 'sighting', label: 'Nach der Sichtung', hint: 'wenn die erste Sichel bestätigt ist' },
 ]
+
+const shownTypes = computed(() => props.allowedTypes ? types.filter(t => props.allowedTypes.includes(t.id)) : types)
 
 const sightingOffsets = [
 	{ value: 0, label: 'am Abend der Sichtung' },

@@ -58,8 +58,11 @@ class StreamApiController extends ApiController {
 	public function preview(int $channelId): JSONResponse {
 		return $this->handle(function () use ($channelId) {
 			$channel = $this->channels->get($channelId, $this->userId);
-			$cfg = LivestreamService::normalize($this->request->getParam('settings', [])) ?? $this->streams->settings($channel);
-			return ['items' => $this->streams->preview($channel, $cfg)];
+			$kind = $this->request->getParam('kind') === 'event' ? 'event' : 'livestream';
+			$raw = LivestreamService::normalize($this->request->getParam('settings', []), $kind);
+			$cfg = $raw !== null ? LivestreamService::withDefaults($raw, $kind) : $this->streams->settings($channel);
+			$sample = $this->request->getParam('sample', []);
+			return ['items' => $this->streams->preview($channel, $cfg, $kind, is_array($sample) ? $sample : []), 'defaults' => LivestreamService::defaultTexts($kind)];
 		});
 	}
 }
